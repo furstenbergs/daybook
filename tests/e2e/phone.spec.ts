@@ -17,23 +17,39 @@ async function add(page: Page, text: string) {
   await input(page).press('Enter');
 }
 
-/** Real touch events through CDP so the app sees pointerType "touch". */
+/**
+ * Swipe a row with touch-type pointer events dispatched on the row itself.
+ * (Raw CDP touch events left Chrome on the Linux CI runner with a touch still
+ * "down", so the next tap counted as a second finger and never clicked.)
+ */
 async function swipe(page: Page, text: string, dx: number) {
-  const box = await row(page, text).boundingBox();
-  if (!box) throw new Error('row not visible');
-  const cdp = await page.context().newCDPSession(page);
-  const y = box.y + box.height / 2;
-  const x0 = box.x + box.width / 2;
-  const point = (x: number) => [{ x, y, id: 1 }];
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(x0) });
-  for (let i = 1; i <= 10; i++) {
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: point(x0 + (dx * i) / 10),
-    });
-  }
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await cdp.detach();
+  await row(page, text).evaluate(async (el, dx) => {
+    const r = el.getBoundingClientRect();
+    const y = r.top + r.height / 2;
+    const x0 = r.left + r.width / 2;
+    const fire = (type: string, x: number) =>
+      el.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 7,
+          pointerType: 'touch',
+          isPrimary: true,
+          clientX: x,
+          clientY: y,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+        }),
+      );
+    const frame = () => new Promise((res) => requestAnimationFrame(res));
+    fire('pointerdown', x0);
+    for (let i = 1; i <= 10; i++) {
+      await frame();
+      fire('pointermove', x0 + (dx * i) / 10);
+    }
+    await frame();
+    fire('pointerup', x0 + dx);
+  }, dx);
 }
 
 /** Waits until a row's slide animation has finished (no tapping a moving target). */
