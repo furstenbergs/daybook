@@ -64,6 +64,10 @@ test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   const vp = page.viewportSize();
   expect(bar && vp && bar.y + bar.height).toBeGreaterThan((vp?.height ?? 0) - 5);
 
+  // The page is never wider than the phone (chips rows scroll instead).
+  const widths = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  expect(widths[0]).toBeLessThanOrEqual(widths[1] as number);
+
   await add(page, 'Book winter tyre change');
   await add(page, 'Order printer toner #house');
   await add(page, 'Move RDS snapshots');

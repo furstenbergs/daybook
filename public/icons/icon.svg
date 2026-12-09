@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Daybook</title>
+  <rect width="512" height="512" rx="112" fill="#2457A6"/>
+  <rect x="120" y="96" width="272" height="320" rx="32" fill="#F6F5F1"/>
+  <rect x="120" y="96" width="272" height="72" rx="32" fill="#DCE6F5"/>
+  <rect x="120" y="136" width="272" height="32" fill="#DCE6F5"/>
+  <circle cx="186" cy="132" r="10" fill="#2457A6"/>
+  <circle cx="326" cy="132" r="10" fill="#2457A6"/>
+  <path d="M184 288 l48 48 l96 -104" fill="none" stroke="#2457A6" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

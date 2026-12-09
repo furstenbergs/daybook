@@ -1,6 +1,7 @@
-import { CalendarRange, Search } from 'lucide-react';
+import { CalendarRange, Search, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { LOCALES, type Locale, type Me, type SpaceDto, THEMES, type Theme } from '../../shared/api';
+import type { Me, SpaceDto } from '../../shared/api';
+import { THEMES, type Theme } from '../../shared/constants';
 import type { Day } from '../../shared/date';
 import { usePatchMe, useTags, useUpcoming } from '../lib/queries';
 import { emptySearch, navigate, type View } from '../lib/router';
@@ -118,15 +119,15 @@ export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
         />
       </section>
 
-      <section>
-        <h2 className="section-title">{t('sidebar.language')}</h2>
-        <Segmented<Locale>
-          label={t('sidebar.language')}
-          value={me.locale}
-          options={LOCALES.map((v) => ({ value: v, label: t(`language.${v}`) }))}
-          onChange={(locale) => patchMe.mutate({ locale })}
-        />
-      </section>
+      <button
+        type="button"
+        className={`space-item ${view === 'settings' ? 'is-active' : ''}`}
+        aria-pressed={view === 'settings'}
+        onClick={() => navigate({ view: 'settings', entry: null })}
+      >
+        <Settings size={16} aria-hidden="true" />
+        <span>{t('settings.title')}</span>
+      </button>
     </aside>
   );
 }

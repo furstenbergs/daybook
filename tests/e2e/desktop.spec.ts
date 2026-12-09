@@ -147,12 +147,14 @@ test('day navigation via mini calendar and German UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Today' }).first().click();
   await expect(page).toHaveURL(/\/$/);
 
-  await page
-    .getByRole('radio', { name: 'Deutsch' })
-    .or(page.getByRole('button', { name: 'Deutsch' }))
-    .click();
+  // Language lives in Settings (M5).
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Deutsch' }).click();
+  await page.getByRole('button', { name: 'Heute' }).first().click();
   await expect(page.getByRole('textbox', { name: 'Aufgabe hinzufügen…' })).toBeVisible();
   await expect(page.getByText(/KW \d+/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('button', { name: 'Today' }).first().click();
   await expect(input(page)).toBeVisible();
 });

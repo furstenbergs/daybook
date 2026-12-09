@@ -1,20 +1,5 @@
-import hljs from 'highlight.js/lib/core';
-import bash from 'highlight.js/lib/languages/bash';
-import css from 'highlight.js/lib/languages/css';
-import diff from 'highlight.js/lib/languages/diff';
-import dockerfile from 'highlight.js/lib/languages/dockerfile';
-import go from 'highlight.js/lib/languages/go';
-import ini from 'highlight.js/lib/languages/ini';
-import javascript from 'highlight.js/lib/languages/javascript';
-import json from 'highlight.js/lib/languages/json';
-import plaintext from 'highlight.js/lib/languages/plaintext';
-import powershell from 'highlight.js/lib/languages/powershell';
-import python from 'highlight.js/lib/languages/python';
-import sql from 'highlight.js/lib/languages/sql';
-import typescript from 'highlight.js/lib/languages/typescript';
-import xml from 'highlight.js/lib/languages/xml';
-import yaml from 'highlight.js/lib/languages/yaml';
 import MarkdownIt from 'markdown-it';
+import { useSyncExternalStore } from 'react';
 import i18n from '../i18n';
 
 // Safe Markdown (SPEC N-1): raw HTML is disabled (escaped) and markdown-it's
@@ -23,35 +8,34 @@ import i18n from '../i18n';
 // code gets syntax highlighting and a copy button. Clicks on both are handled
 // once, globally, in App (data-tag / data-copy).
 
-// A DevOps-leaning set of languages keeps the bundle small (core + 15).
-for (const [name, lang] of Object.entries({
-  bash,
-  css,
-  diff,
-  dockerfile,
-  go,
-  ini,
-  javascript,
-  json,
-  plaintext,
-  powershell,
-  python,
-  sql,
-  typescript,
-  xml,
-  yaml,
-})) {
-  hljs.registerLanguage(name, lang);
+// Syntax highlighting is loaded lazily: the first code block triggers the
+// import; until it arrives code renders plain (escaped by markdown-it), then
+// every EntryBody re-renders via useMarkdownVersion().
+let highlighter: ((code: string, lang: string) => string) | null = null;
+let loading = false;
+let version = 0;
+const listeners = new Set<() => void>();
+
+function loadHighlighter() {
+  if (loading) return;
+  loading = true;
+  void import('./highlight').then((m) => {
+    highlighter = m.highlight;
+    version += 1;
+    for (const l of listeners) l();
+  });
 }
-hljs.registerAliases(['sh', 'shell', 'zsh', 'console'], { languageName: 'bash' });
-hljs.registerAliases(['ts', 'tsx'], { languageName: 'typescript' });
-hljs.registerAliases(['js', 'jsx'], { languageName: 'javascript' });
-hljs.registerAliases(['yml'], { languageName: 'yaml' });
-hljs.registerAliases(['html', 'svg'], { languageName: 'xml' });
-hljs.registerAliases(['toml', 'conf', 'hcl', 'tf'], { languageName: 'ini' });
-hljs.registerAliases(['ps', 'ps1'], { languageName: 'powershell' });
-hljs.registerAliases(['py'], { languageName: 'python' });
-hljs.registerAliases(['text', 'txt'], { languageName: 'plaintext' });
+
+/** Re-render when the highlighter has loaded. */
+export function useMarkdownVersion(): number {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => version,
+  );
+}
 
 const md = new MarkdownIt({
   html: false,
@@ -59,8 +43,9 @@ const md = new MarkdownIt({
   breaks: true,
   typographer: false,
   highlight: (code, lang) => {
-    const language = lang && hljs.getLanguage(lang) ? lang : 'plaintext';
-    return hljs.highlight(code, { language, ignoreIllegals: true }).value;
+    if (highlighter) return highlighter(code, lang);
+    loadHighlighter();
+    return '';
   },
 });
 

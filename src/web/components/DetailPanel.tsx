@@ -1,16 +1,8 @@
 import { CalendarDays, CornerDownRight, Pencil, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  type EntryDetailDto,
-  type EntryDto,
-  type EventDto,
-  MAX_TASK_DEPTH,
-  type Me,
-  type SpaceDto,
-  STATUSES,
-  type Status,
-} from '../../shared/api';
+import type { EntryDetailDto, EntryDto, EventDto, Me, SpaceDto } from '../../shared/api';
+import { MAX_TASK_DEPTH, STATUSES, type Status } from '../../shared/constants';
 import { addDays, formatDay } from '../../shared/date';
 import { extractTags } from '../../shared/parse';
 import { formatTime, useRelativeDay } from '../lib/format';

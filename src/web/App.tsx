@@ -4,6 +4,7 @@ import { addDays } from '../shared/date';
 import { DayPage, goToDay } from './components/DayPage';
 import { DetailPanel } from './components/DetailPanel';
 import { FOCUS_SEARCH, SearchPage } from './components/SearchPage';
+import { SettingsPage } from './components/SettingsPage';
 import { Sidebar } from './components/Sidebar';
 import { UpcomingPage } from './components/UpcomingPage';
 import { applyLocale } from './i18n';
@@ -108,7 +109,9 @@ export function App() {
         counts={dayQuery.data?.counts ?? {}}
         view={route.view}
       />
-      {route.view === 'search' ? (
+      {route.view === 'settings' ? (
+        <SettingsPage me={me.data} spaces={spaceList} />
+      ) : route.view === 'search' ? (
         <SearchPage me={me.data} spaces={spaceList} filter={route.spaces} search={route.search} />
       ) : route.view === 'upcoming' ? (
         <UpcomingPage

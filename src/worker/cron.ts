@@ -1,16 +1,28 @@
 import { drizzle } from 'drizzle-orm/d1';
+import { runBackup } from './backup';
 import * as schema from './db/schema';
 import type { Bindings } from './env';
+import { purgeDeleted } from './repo/purge';
 import { rolloverDueUsers } from './repo/rollover';
 
+/** UTC hour of the nightly jobs (cron triggers run in UTC). */
+export const NIGHTLY_HOUR_UTC = 2;
+const PURGE_AFTER_DAYS = 30;
+
 /**
- * Hourly cron (cron triggers run in UTC). Each user's local midnight is
- * handled in code: anyone whose local date changed gets rolled over.
- * The nightly R2 backup joins this in M5.
+ * Hourly cron. Every run: carry-over for users whose local date changed.
+ * At 02:00 UTC also: backup to R2, then purge entries soft-deleted > 30 days.
  */
 export async function runCron(env: Bindings, now: Date) {
   const db = drizzle(env.DB, { schema });
-  const result = await rolloverDueUsers(db, now);
-  console.log(JSON.stringify({ cron: 'rollover', at: now.toISOString(), ...result }));
+  const rollover = await rolloverDueUsers(db, now);
+  const result: Record<string, unknown> = { at: now.toISOString(), rollover };
+  if (now.getUTCHours() === NIGHTLY_HOUR_UTC) {
+    // Backup first, so purged rows are still in last night's dump.
+    result.backup = await runBackup(env.DB, env.BACKUPS, now);
+    const cutoff = new Date(now.getTime() - PURGE_AFTER_DAYS * 86_400_000).toISOString();
+    result.purged = await purgeDeleted(env.DB, cutoff);
+  }
+  console.log(JSON.stringify({ cron: result }));
   return result;
 }

@@ -1,4 +1,4 @@
-import { CalendarRange, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { CalendarRange, ChevronLeft, ChevronRight, Search, Settings } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
@@ -136,6 +136,14 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
           onClick={() => navigate({ view: 'search', entry: null, search: emptySearch })}
         >
           <Search size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="chip"
+          aria-label={t('settings.title')}
+          onClick={() => navigate({ view: 'settings', entry: null })}
+        >
+          <Settings size={16} aria-hidden="true" />
         </button>
         <button
           type="button"

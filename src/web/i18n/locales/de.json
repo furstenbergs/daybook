@@ -164,5 +164,40 @@
     "none": "Nichts gefunden. Weniger Wörter oder andere Filter versuchen.",
     "on": "zu: {{parent}}",
     "more": "Die ersten 100 Treffer. Weitere Wörter oder Filter grenzen die Suche ein."
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "timezone": "Zeitzone",
+    "timezoneNow": "Dort ist es jetzt {{time}}. „Heute“ richtet sich nach dieser Zeitzone.",
+    "export": "Export",
+    "exportHelp": "Alles, was du sehen kannst, ohne gelöschte Einträge. Markdown: eine lesbare Datei pro Tag (Zip). JSON: vollständige Daten.",
+    "exportMd": "Markdown (.zip)",
+    "exportJson": "JSON",
+    "data": "Backups und gelöschte Einträge",
+    "dataHelp": "Jede Nacht wird ein Backup aller Daten gespeichert. Gelöschte Einträge lassen sich aus einem Backup wiederherstellen und werden nach 30 Tagen endgültig entfernt.",
+    "spaceName": "Name des Bereichs",
+    "entries_one": "{{count}} Eintrag",
+    "entries_other": "{{count}} Einträge",
+    "archived": "archiviert",
+    "colour": "Farbe",
+    "archive": "Archivieren",
+    "restore": "Wiederherstellen",
+    "lastSpace": "Mindestens ein aktiver Bereich ist nötig.",
+    "moveEntries_one": "Seinen {{count}} Eintrag verschieben nach",
+    "moveEntries_other": "Seine {{count}} Einträge verschieben nach",
+    "moveTo": "Einträge verschieben nach",
+    "moveAndDelete": "Verschieben und löschen",
+    "confirmDelete": "„{{name}}“ löschen?",
+    "newSpace": "Neuer Bereich…",
+    "addSpace": "Bereich hinzufügen"
+  },
+  "colour": {
+    "blue": "Blau",
+    "orange": "Orange",
+    "green": "Grün",
+    "purple": "Violett",
+    "teal": "Petrol",
+    "red": "Rot",
+    "grey": "Grau"
   }
 }

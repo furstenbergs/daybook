@@ -99,3 +99,33 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
   - Colours are theme tokens (`--code-*`) checked for contrast in both themes.
   - The copy button uses the Clipboard API and briefly shows "Copied".
 - **Bundle:** the main JS is about 207 kB gzipped after highlight.js. Slimming (lazy-loading the highlighter and Markdown) is planned for M5's PWA work.
+
+## M5 implementation notes
+
+- **Spaces:** `POST /api/spaces`, `PATCH /api/spaces/:id` (name, colour, archived), `DELETE /api/spaces/:id[?moveTo=<id>]`. Only the owner can manage a space. `GET /api/spaces` now includes `entryCount` (live entries).
+  - A space with live entries needs `moveTo`. All its entries move there, deleted ones included; tags with the same name merge, the rest change space; search keeps working. Otherwise the API answers 409 `space_not_empty` with the count.
+  - An empty space is deleted directly, and its soft-deleted entries are purged.
+  - The last active space you can write to can't be archived or deleted (400 `last_space`). Archived spaces disappear from the input bar and sidebar; their entries stay visible on day pages and in search.
+- **Settings page** (`/settings`; gear in the sidebar and on phone):
+  - Language, theme and time zone. Language moved here from the sidebar, as in the mockup; Appearance stays in the sidebar too.
+  - Space management: rename inline, colour swatches, archive/restore, delete with "move entries to…", add.
+  - Export links and a note on backups and deletion.
+- **Export:** `GET /api/export?format=json|md`, downloaded as an attachment.
+  - JSON: spaces, entries (with tags and parents) and events.
+  - Markdown: a zip of `daybook/YYYY/YYYY-MM-DD.md`, headings in the user's language. Tasks appear on their planned day with `[ ]`/`[x]`, with sub-tasks and dated notes nested; notes and logs on the day they were written, with their time.
+  - Deleted entries are left out. The zip is stored uncompressed to keep Worker CPU low.
+- **Nightly jobs** (hourly cron, 02:00 UTC run):
+  1. **Backup:** a gzipped SQL dump to R2 `daybook-YYYY-MM-DD.sql.gz`.
+     - One INSERT per line, tables in foreign-key order, with `PRAGMA defer_foreign_keys`. Newlines in text are written as `char(10)`, so the dump replays line by line.
+     - The search index is rebuilt at the end.
+     - A test replays a dump into an emptied database and checks the counts, the text and search.
+     - Without the R2 binding the backup logs a line and skips.
+  2. **Purge:** entries soft-deleted more than 30 days ago are hard-deleted with their events, tags and search rows. Follow-up links pointing at them are cleared, and unused tags are removed.
+  - Retention of backups is the R2 lifecycle rule (decision #2).
+- **PWA:**
+  - `manifest.webmanifest`, loaded with `crossorigin="use-credentials"`. Icons are generated from `public/icons/icon.svg`: 192/512, maskable 512 and the 180 Apple touch icon.
+  - The `sw.js` service worker is registered in production only. Pages are network-first with the cached shell as offline fallback, and an Access login redirect is never cached; `/assets` and `/icons` are cache-first; `/api` is never touched.
+  - `_headers` serves `sw.js` and the manifest with `no-cache`.
+  - I tested it on a production build in `wrangler dev`: shell and assets cached, `/api` not, and the shell loads offline.
+- **Bundle:** highlight.js is loaded only when the first code block renders, and shared constants moved to a Zod-free `src/shared/constants.ts`. The main JS went from 207 kB to 163 kB gzipped, with the highlighter as a separate 24 kB chunk.
+- **Phone layout fix:** the grid column is `minmax(0, 1fr)`, so a wide chips row scrolls instead of making the page wider than the screen. The e2e test now checks that.

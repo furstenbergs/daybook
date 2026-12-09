@@ -1,7 +1,8 @@
 import { CheckSquare, ChevronLeft, Clock, Search, Square, StickyNote, X } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ENTRY_TYPES, type Me, type SearchResult, type SpaceDto, STATUSES } from '../../shared/api';
+import type { Me, SearchResult, SpaceDto } from '../../shared/api';
+import { ENTRY_TYPES, STATUSES } from '../../shared/constants';
 import { formatDay } from '../../shared/date';
 import { MARK_CLOSE, MARK_OPEN } from '../../shared/search';
 import { useRelativeDay } from '../lib/format';

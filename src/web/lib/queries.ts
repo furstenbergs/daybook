@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ulid } from 'ulidx';
 import type {
   CreateEntry,
+  CreateSpace,
   DayDto,
   EntryDetailDto,
   EntryDto,
@@ -10,6 +11,7 @@ import type {
   MoveEntry,
   PatchEntry,
   PatchMe,
+  PatchSpace,
   SearchDto,
   SpaceDto,
   TagDto,
@@ -113,6 +115,8 @@ function useEntryMutation<V>(
       void qc.invalidateQueries({ queryKey: ['upcoming'] });
       void qc.invalidateQueries({ queryKey: ['search'] });
       void qc.invalidateQueries({ queryKey: ['tags'] });
+      // Entry counts per space (settings).
+      void qc.invalidateQueries({ queryKey: ['spaces'] });
     },
   });
 }
@@ -223,3 +227,33 @@ export function useFollowUp() {
     (day) => day,
   );
 }
+
+// ---------- Spaces (settings) ----------
+
+/** Space changes affect most views: refetch everything that shows spaces or entries. */
+function useSpaceMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => {
+      for (const key of ['spaces', 'day', 'upcoming', 'search', 'tags', 'entry']) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+}
+
+export const useCreateSpace = () =>
+  useSpaceMutation((input: CreateSpace) =>
+    api<SpaceDto>('/spaces', { method: 'POST', body: JSON.stringify(input) }),
+  );
+
+export const usePatchSpace = () =>
+  useSpaceMutation(({ id, patch }: { id: string; patch: PatchSpace }) =>
+    api<SpaceDto>(`/spaces/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  );
+
+export const useDeleteSpace = () =>
+  useSpaceMutation(({ id, moveTo }: { id: string; moveTo?: string }) =>
+    api<null>(`/spaces/${id}${moveTo ? `?moveTo=${moveTo}` : ''}`, { method: 'DELETE' }),
+  );

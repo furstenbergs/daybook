@@ -164,5 +164,40 @@
     "none": "Nothing found. Try fewer words or other filters.",
     "on": "on: {{parent}}",
     "more": "Showing the first 100 results. Add words or filters to narrow it down."
+  },
+  "settings": {
+    "title": "Settings",
+    "timezone": "Time zone",
+    "timezoneNow": "It is {{time}} there now. \"Today\" follows this time zone.",
+    "export": "Export",
+    "exportHelp": "Everything you can see, without deleted entries. Markdown: one readable file per day (zip). JSON: complete data.",
+    "exportMd": "Markdown (.zip)",
+    "exportJson": "JSON",
+    "data": "Backups and deleted entries",
+    "dataHelp": "A backup of all data is saved every night. Deleted entries can be restored from a backup and are removed for good after 30 days.",
+    "spaceName": "Space name",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries",
+    "archived": "archived",
+    "colour": "Colour",
+    "archive": "Archive",
+    "restore": "Restore",
+    "lastSpace": "You need at least one active space.",
+    "moveEntries_one": "Move its {{count}} entry to",
+    "moveEntries_other": "Move its {{count}} entries to",
+    "moveTo": "Move entries to",
+    "moveAndDelete": "Move and delete",
+    "confirmDelete": "Delete \"{{name}}\"?",
+    "newSpace": "New space…",
+    "addSpace": "Add space"
+  },
+  "colour": {
+    "blue": "Blue",
+    "orange": "Orange",
+    "green": "Green",
+    "purple": "Purple",
+    "teal": "Teal",
+    "red": "Red",
+    "grey": "Grey"
   }
 }

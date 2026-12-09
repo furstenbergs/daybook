@@ -1,16 +1,19 @@
 import { z } from 'zod';
+import {
+  ENTRY_TYPES,
+  type EntryType,
+  LOCALES,
+  ROLES,
+  type Role,
+  SPACE_COLOURS,
+  STATUSES,
+  type Status,
+  THEMES,
+} from './constants';
+
+export * from './constants';
 
 // Shared API contracts (Zod schemas + inferred types) used by worker and web.
-
-export const LOCALES = ['en', 'de'] as const;
-export const THEMES = ['system', 'light', 'dark'] as const;
-export const SPACE_COLOURS = ['blue', 'orange', 'green', 'purple', 'teal', 'red', 'grey'] as const;
-export const ROLES = ['owner', 'editor', 'viewer'] as const;
-
-export type Locale = (typeof LOCALES)[number];
-export type Theme = (typeof THEMES)[number];
-export type SpaceColour = (typeof SPACE_COLOURS)[number];
-export type Role = (typeof ROLES)[number];
 
 export const meSchema = z.object({
   id: z.string(),
@@ -40,22 +43,29 @@ export const spaceSchema = z.object({
   position: z.string(),
   role: z.enum(ROLES),
   archivedAt: z.string().nullable(),
+  /** Live (not deleted) entries in the space. */
+  entryCount: z.number(),
 });
 export type SpaceDto = z.infer<typeof spaceSchema>;
+
+const spaceName = z.string().trim().min(1).max(40);
+
+export const createSpaceSchema = z
+  .object({ name: spaceName, colour: z.enum(SPACE_COLOURS) })
+  .strict();
+export type CreateSpace = z.infer<typeof createSpaceSchema>;
+
+export const patchSpaceSchema = z
+  .object({ name: spaceName, colour: z.enum(SPACE_COLOURS), archived: z.boolean() })
+  .partial()
+  .strict();
+export type PatchSpace = z.infer<typeof patchSpaceSchema>;
 
 export type ApiError = {
   error: { code: string; message: string; details?: unknown };
 };
 
 // ---------- Entries ----------
-
-export const ENTRY_TYPES = ['task', 'note', 'log'] as const;
-export const STATUSES = ['open', 'doing', 'done', 'dropped'] as const;
-export type EntryType = (typeof ENTRY_TYPES)[number];
-export type Status = (typeof STATUSES)[number];
-
-/** Max depth of nested tasks: a task, its sub-task and a sub-sub-task (SPEC T-3). */
-export const MAX_TASK_DEPTH = 3;
 
 const ulidSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, 'Invalid id');
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid day');

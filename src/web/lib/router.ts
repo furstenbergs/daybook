@@ -4,10 +4,11 @@ import { type Day, isValidDay } from '../../shared/date';
 // Minimal URL state, no router dependency:
 //   /                      today        /day/YYYY-MM-DD  another day
 //   /upcoming              next 30 days /search          search (q, tags, type, status, from, to)
+//   /settings              settings
 //   ?e=<entry>             open detail panel
 //   ?s=<space,space>       space filter (all views)
 
-export type View = 'day' | 'upcoming' | 'search';
+export type View = 'day' | 'upcoming' | 'search' | 'settings';
 
 export type SearchState = {
   q: string;
@@ -45,7 +46,9 @@ function read(): Route {
     ? 'upcoming'
     : /^\/search\/?$/.test(path)
       ? 'search'
-      : 'day';
+      : /^\/settings\/?$/.test(path)
+        ? 'settings'
+        : 'day';
   return {
     view,
     day: m && isValidDay(m[1] as string) ? (m[1] as string) : null,
@@ -102,9 +105,11 @@ export function routeUrl(next: Route): string {
       ? '/upcoming'
       : next.view === 'search'
         ? '/search'
-        : next.day
-          ? `/day/${next.day}`
-          : '/';
+        : next.view === 'settings'
+          ? '/settings'
+          : next.day
+            ? `/day/${next.day}`
+            : '/';
   return `${path}${qs ? `?${qs}` : ''}`;
 }
 
