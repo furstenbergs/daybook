@@ -31,7 +31,7 @@
   // See DECISIONS.md #3. Local dev overrides ENVIRONMENT via .dev.vars.
   "vars": {
     "ENVIRONMENT": "production",
-    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_TEAM_DOMAIN": "furstenberg-consulting.cloudflareaccess.com",
     "ACCESS_AUD": "ec7c1f13e8c7c8414917e4d4783a630c725c954bcce32b8a176ca12795b3eb4d",
     "DEFAULT_SPACES": "Work:blue,Personal:green"
   },
