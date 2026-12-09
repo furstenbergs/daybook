@@ -1,12 +1,13 @@
-import { CalendarRange, ChevronLeft, ChevronRight, Search, Settings } from 'lucide-react';
-import { useEffect } from 'react';
+import { CalendarRange, ChevronLeft, ChevronRight, Plus, Search, Settings } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
+import type { EntryType } from '../../shared/constants';
 import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
 import { useMoveEntry, useUpcoming } from '../lib/queries';
 import { emptySearch, navigate } from '../lib/router';
 import { allRoots, findEntry } from '../lib/tree';
-import { InputBar } from './InputBar';
+import { Composer } from './Composer';
 import { NoteRow } from './NoteRow';
 import { type TaskCtx, TaskList } from './TaskRow';
 
@@ -66,13 +67,27 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [selectedId, data]);
 
-  const nestCandidate = (lastAdded: string | null) => {
-    const pick = (id: string | null) => {
-      const e = id && data ? findEntry(allRoots(data), id) : null;
-      return e?.type === 'task' ? e : null;
-    };
-    return pick(selectedId) ?? pick(lastAdded) ?? tasks.at(-1) ?? carried.at(-1) ?? null;
-  };
+  // Which in-place editor is open (none when the page opens). Closed on day change.
+  const [composing, setComposing] = useState<EntryType | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close when the day changes
+  useEffect(() => setComposing(null), [day]);
+  const composer = (kind: EntryType) => (
+    <Composer
+      kind={kind}
+      day={day}
+      today={today}
+      timezone={me.timezone}
+      spaces={spaces}
+      filter={filter}
+      onClose={() => setComposing(null)}
+    />
+  );
+  const newButton = (kind: EntryType) => (
+    <button type="button" className="new-button" onClick={() => setComposing(kind)}>
+      <Plus size={16} aria-hidden="true" />
+      {t(`composer.new.${kind}`)}
+    </button>
+  );
 
   return (
     <main className="day">
@@ -176,14 +191,6 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
           })}
       </div>
 
-      <InputBar
-        day={day}
-        today={today}
-        spaces={spaces}
-        filter={filter}
-        nestCandidate={nestCandidate}
-      />
-
       {carried.length > 0 && (
         <section className="day-section">
           <h2 className="section-title">{t('sections.carried', { count: carried.length })}</h2>
@@ -198,7 +205,7 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
             : t('sections.tasks', { count: tasks.length, done })}
         </h2>
         {data && tasks.length + carried.length + departed.length === 0 && (
-          <p className="empty">{t('empty.today', { box: t('input.placeholder.task') })}</p>
+          <p className="empty">{t('empty.today')}</p>
         )}
         {tasks.length > 0 && <TaskList tasks={tasks} ctx={ctx} />}
         {departed.length > 0 && (
@@ -207,6 +214,7 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
             <TaskList tasks={departed} ctx={ctx} />
           </div>
         )}
+        {composing === 'task' ? composer('task') : newButton('task')}
         {tasks.length + carried.length > 0 && (
           <p className="swipe-hint only-narrow">{t('task.swipeHint')}</p>
         )}
@@ -235,6 +243,14 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
             />
           ))}
         </div>
+        {composing === 'note' || composing === 'log' ? (
+          composer(composing)
+        ) : (
+          <div className="new-buttons">
+            {newButton('note')}
+            {newButton('log')}
+          </div>
+        )}
       </section>
     </main>
   );

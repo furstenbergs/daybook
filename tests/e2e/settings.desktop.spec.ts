@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
+import { addTask as add } from './helpers';
 
 // M5: settings, space management, export, PWA files.
 
@@ -10,11 +11,6 @@ test.beforeEach(async ({ context }, info) => {
   });
 });
 
-const input = (page: Page) => page.locator('form.input-bar').getByRole('textbox');
-async function add(page: Page, text: string) {
-  await input(page).fill(text);
-  await input(page).press('Enter');
-}
 /** A space's settings row, found by its current name (the input's live value). */
 async function spaceRow(page: Page, name: string) {
   const rows = page.locator('.space-admin__row');
@@ -74,7 +70,8 @@ test('language, time zone and spaces', async ({ page }) => {
 
   // Put an entry in it via the input bar, then delete the space, moving the entry.
   await page.getByRole('button', { name: 'Today' }).first().click();
-  await page.locator('form.input-bar select').selectOption({ label: 'Yola Media' });
+  await page.getByRole('button', { name: 'New task' }).click();
+  await page.locator('.composer__spaces').getByRole('button', { name: 'Yola Media' }).click();
   await add(page, 'Send November invoice #billing');
   await expect(page.locator('.row', { hasText: 'Send November invoice' })).toContainText(
     'Yola Media',
@@ -97,7 +94,8 @@ test('language, time zone and spaces', async ({ page }) => {
     (await spaceRow(page, 'Personal')).getByRole('button', { name: 'Archive' }),
   ).toBeDisabled();
   await page.getByRole('button', { name: 'Today' }).first().click();
-  await expect(page.locator('form.input-bar select option')).toHaveText(['Personal']);
+  await page.getByRole('button', { name: 'New task' }).click();
+  await expect(page.locator('.composer__spaces button')).toHaveText(['Personal']);
   await page.getByRole('button', { name: 'Settings' }).click();
   await (await spaceRow(page, 'Work')).getByRole('button', { name: 'Restore' }).click();
   await expect(await spaceRow(page, 'Work')).not.toContainText('archived');

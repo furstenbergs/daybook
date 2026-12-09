@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { addTask as add } from './helpers';
 
 // M3 in the browser: carry-over sections and markers, Upcoming, follow-ups.
 // (Rollover across simulated midnights, time zones and DST is covered by the
@@ -10,13 +11,7 @@ test.beforeEach(async ({ page }, info) => {
   });
 });
 
-const input = (page: Page) => page.locator('form.input-bar').getByRole('textbox');
 const row = (page: Page, text: string) => page.locator('.row', { hasText: text }).first();
-async function add(page: Page, text: string) {
-  await input(page).fill(text);
-  await input(page).press('Enter');
-}
-
 test('a task written on yesterday carries over; yesterday shows where it went', async ({
   page,
 }) => {

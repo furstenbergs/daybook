@@ -9,7 +9,7 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
 3. **`ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` are plain `vars` in `wrangler.jsonc`, not secrets.** They are not sensitive, and dashboard-only vars would be removed by `wrangler deploy`. The MVP needs no runtime secrets; `INTEGRATIONS_KEY` arrives with v2.
 4. **Default spaces: Work (blue) and Personal (green).** Configurable through the `DEFAULT_SPACES` var (`"Name:colour,Name:colour"`). Seeded once, when a user is first created.
 5. **Tasks saved into the past carry over immediately.** When a task is saved or reopened with `planned_day` before today and status open/doing, it is carried to today right away, with a `carried` event. This avoids waiting for the next daily rollover. Back-filling works through the "done on a past page" rule in the M3 notes: tick the task on that day's page.
-6. **Keyboard.** Alt+←/→ changes day only when the input is empty or not focused (it would otherwise steal macOS word-jumping). In the input, Tab nests the new line under the task shown in a visible "↳ under: …" chip (the selected task, else the last one added); Shift+Tab removes it. Tab on an empty input moves focus as usual.
+6. **Keyboard.** Alt+←/→ changes day only when the focused text field is empty or nothing is focused (it would otherwise steal macOS word-jumping). *Replaced after the MVP:* Tab-nesting from the old input box is gone, together with the box (see "After the MVP"); sub-tasks are added in the task's detail panel.
 7. **Search.** The last search term is automatically prefix-matched ("rd" finds "rds"). Diacritic folding (ü→u, so "Muller" finds "Müller") is enough for the MVP; "Mueller" → "Müller" is out of scope.
 8. **Node runnability.** The code stays portable (Hono app in `src/worker/app.ts`, Worker specifics in `src/worker/index.ts` and the D1 driver setup), but there is no Node entrypoint in the MVP.
 9. **PWA behind Access.** The manifest link uses `crossorigin="use-credentials"`. The Access application uses a long session (1 month), because installed iOS web apps have to sign in again when it expires.
@@ -144,3 +144,23 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
   - A real restore with `wrangler d1 execute --file` of a dump with hostile text (quotes, `;`, `--`, CRLF, umlauts, emoji, SQL-looking bodies) came back byte-for-byte with search working.
   - The README's undelete procedure, on a local copy.
 - **README** covers local development, commands, how deploys work, one-time Cloudflare/GitHub setup, operations, three restore paths (D1 Time Travel, nightly R2 backup into a new database, undeleting an entry) and troubleshooting.
+
+## After the MVP
+
+### 2026-12-09: "+ New …" buttons instead of the input box
+
+Requested after using the app. The single-line box at the top (on phones, a bar fixed at the bottom) felt bulky and busy, and it was poor for multi-line notes. This **replaces SPEC.md §1 principles 1 and 2** ("cursor in the input box on open", "one input box"):
+
+- **Where:** "+ New task" sits under the day's tasks; "+ New note" and "+ New log" under Notes and log. It's the same on phone and desktop, and nothing is open when the page loads.
+- **Editor:** each button opens an editor in place (`src/web/components/Composer.tsx`) with:
+  - a growing text area (Markdown);
+  - space chips (default: the single filtered space, else the last used, else the first);
+  - for tasks, day chips (this page's day / tomorrow / pick a date);
+  - for logs, a time field set to now.
+- **Keys:**
+  - Tasks: Enter saves and keeps the editor open, empty, for the next task; Shift+Enter is a new line. After each save the day goes back to the page's day; the space choice stays.
+  - Notes and logs: Enter is a new line; ⌘/Ctrl+Enter or Save saves and closes.
+  - Esc cancels.
+- **Optional syntax still works** (`#tag`, `>date`, trailing `!`, leading `HH:MM` in logs) and shows as removable chips.
+- **Sub-tasks:** Tab-nesting is gone; sub-tasks are added in the task's detail panel. The keyboard shortcuts are now Enter, ⌘/Ctrl+K, Alt+←/→ and Esc.
+- **Empty states** are a short line ("No tasks yet.") with the button right below, instead of a dashed box.

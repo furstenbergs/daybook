@@ -419,85 +419,14 @@ button:disabled {
   display: none;
 }
 
-/* ---------- Input bar ---------- */
-
-.input-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0 28px;
-  padding: 10px;
-  border: 1.5px solid var(--accent);
-  border-radius: 14px;
-  background: var(--surface);
-}
-.input-bar__chips,
-.type-chips {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-.type-chips {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-.input-bar__line {
-  flex: 1;
-  min-width: 180px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.input-bar__field {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--touch);
-  border: 0;
-  background: none;
-  font-size: 18px;
-  outline: none;
-}
-.input-bar__field::placeholder {
-  color: var(--text-muted);
-}
-.input-bar__parsed {
-  order: 10;
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.input-bar__add {
-  min-height: var(--touch);
-  min-width: var(--touch);
-  padding: 0 22px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--accent-fill);
-  color: var(--on-accent);
-  font-weight: 600;
-  display: inline-grid;
-  place-items: center;
-}
-.input-bar__add:disabled {
-  opacity: 0.6;
-}
-.input-bar__add-icon {
-  display: none;
-}
-
 /* ---------- Sections and rows ---------- */
 
 .day-section {
   margin-bottom: 28px;
 }
 .empty {
-  margin: 0;
-  padding: 18px 20px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
+  margin: 0 0 4px;
+  padding: 4px 2px;
   color: var(--text-muted);
 }
 .task-list,
@@ -963,7 +892,7 @@ textarea.detail__title {
   }
 
   .day {
-    padding: 16px 16px 190px;
+    padding: 16px 16px 48px;
     max-width: none;
     position: relative;
   }
@@ -1004,57 +933,6 @@ textarea.detail__title {
     margin: 0 -16px 20px;
     padding: 0 16px;
     scrollbar-width: none;
-  }
-
-  /* Input bar pinned to the bottom, above the keyboard. */
-  .input-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 10;
-    margin: 0;
-    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
-    border: 0;
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--surface);
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 10px;
-  }
-  .input-bar__chips {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-  }
-  .input-bar__parsed {
-    grid-column: 1 / -1;
-    order: 0;
-  }
-  .input-bar__line {
-    min-width: 0;
-    padding: 0 4px 0 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg);
-  }
-  .input-bar__field {
-    font-size: 17px;
-  }
-  .chip--under {
-    max-width: 45%;
-  }
-  .input-bar__add {
-    padding: 0;
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-  }
-  .input-bar__add-label {
-    display: none;
-  }
-  .input-bar__add-icon {
-    display: block;
   }
 
   .space-tag {
@@ -1103,7 +981,7 @@ textarea.detail__title {
     background: var(--border);
   }
   .toast {
-    bottom: calc(150px + env(safe-area-inset-bottom));
+    bottom: calc(24px + env(safe-area-inset-bottom));
   }
 }
 
@@ -1498,4 +1376,98 @@ a.button {
 .button--primary:disabled {
   color: var(--on-accent);
   opacity: 0.55;
+}
+
+/* ---------- "+ New …" buttons and the in-place composer ---------- */
+
+.new-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.new-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  margin-top: 6px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+}
+.new-button:hover {
+  text-decoration: underline;
+}
+.composer {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.composer__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.composer__text {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  resize: none;
+  outline: none;
+  font-size: 17px;
+  line-height: 1.45;
+  overflow: hidden;
+}
+.composer--note .composer__text {
+  min-height: 72px;
+}
+.composer__text::placeholder {
+  color: var(--text-muted);
+}
+.composer__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+.composer__time input {
+  border: 0;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.composer__parsed,
+.composer__options,
+.composer__spaces,
+.composer__day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.composer__options {
+  gap: 10px 16px;
+}
+.composer__spaces,
+.composer__day {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.composer__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.composer__hint {
+  margin: 0;
+  font-size: 13px;
 }

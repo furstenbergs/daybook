@@ -28,19 +28,10 @@
       "log": "Log"
     },
     "typeLabel": "Art des Eintrags",
-    "placeholder": {
-      "task": "Aufgabe hinzufügen…",
-      "note": "Notiz hinzufügen…",
-      "log": "Log-Eintrag hinzufügen…"
-    },
-    "hint": "#tag  >fr",
-    "add": "Hinzufügen",
     "space": "Bereich",
-    "under": "Unter: {{task}}",
     "removeUnder": "Nicht mehr einrücken",
     "plannedFor": "Geplant: {{day}}",
     "important": "Wichtig",
-    "at": "Um {{time}}",
     "remove": "{{what}} entfernen"
   },
   "sections": {
@@ -53,8 +44,8 @@
     "tasks_other": "Aufgaben · {{count}} · {{done}} erledigt"
   },
   "empty": {
-    "today": "Noch nichts da. Schreib ins Feld „{{box}}“ und drück Enter.",
-    "notes": "Keine Notizen oder Log-Einträge für diesen Tag."
+    "today": "Noch keine Aufgaben.",
+    "notes": "Noch keine Notizen oder Log-Einträge."
   },
   "sidebar": {
     "spaces": "Bereiche",
@@ -199,5 +190,26 @@
     "teal": "Petrol",
     "red": "Rot",
     "grey": "Grau"
+  },
+  "composer": {
+    "new": {
+      "task": "Neue Aufgabe",
+      "note": "Neue Notiz",
+      "log": "Neuer Log-Eintrag"
+    },
+    "placeholder": {
+      "task": "Was ist zu tun?  #tag  >fr",
+      "note": "Notiz schreiben…  (Markdown, #tags)",
+      "log": "Was ist passiert?  #tag"
+    },
+    "save": {
+      "task": "Aufgabe hinzufügen",
+      "note": "Notiz speichern",
+      "log": "Log speichern"
+    },
+    "hint": {
+      "task": "Enter fügt die Aufgabe hinzu, das Feld bleibt für die nächste offen · Esc schliesst",
+      "note": "⌘/Strg+Enter speichert · Esc bricht ab"
+    }
   }
 }

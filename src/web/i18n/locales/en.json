@@ -28,19 +28,10 @@
       "log": "Log"
     },
     "typeLabel": "Entry type",
-    "placeholder": {
-      "task": "Add a task…",
-      "note": "Add a note…",
-      "log": "Add a log entry…"
-    },
-    "hint": "#tag  >fri",
-    "add": "Add",
     "space": "Space",
-    "under": "Under: {{task}}",
     "removeUnder": "Stop nesting",
     "plannedFor": "Planned: {{day}}",
     "important": "Important",
-    "at": "At {{time}}",
     "remove": "Remove {{what}}"
   },
   "sections": {
@@ -53,8 +44,8 @@
     "tasks_other": "Tasks · {{count}} · {{done}} done"
   },
   "empty": {
-    "today": "Nothing here yet. Type in the “{{box}}” box and press Enter.",
-    "notes": "No notes or log entries for this day."
+    "today": "No tasks yet.",
+    "notes": "No notes or log entries yet."
   },
   "sidebar": {
     "spaces": "Spaces",
@@ -199,5 +190,26 @@
     "teal": "Teal",
     "red": "Red",
     "grey": "Grey"
+  },
+  "composer": {
+    "new": {
+      "task": "New task",
+      "note": "New note",
+      "log": "New log"
+    },
+    "placeholder": {
+      "task": "What needs doing?  #tag  >fri",
+      "note": "Write a note…  (Markdown, #tags)",
+      "log": "What happened?  #tag"
+    },
+    "save": {
+      "task": "Add task",
+      "note": "Save note",
+      "log": "Save log"
+    },
+    "hint": {
+      "task": "Enter adds the task and keeps this open for the next one · Esc closes",
+      "note": "⌘/Ctrl+Enter saves · Esc cancels"
+    }
   }
 }

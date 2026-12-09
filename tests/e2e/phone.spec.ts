@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { addTask as add, taskBox } from './helpers';
 
 // Each test (and each retry) runs as its own fresh user, so data never leaks
 // between tests. The header is honoured only when ENVIRONMENT=development.
@@ -9,13 +10,7 @@ test.beforeEach(async ({ page }, info) => {
 
 // Phone width: input at the bottom, bottom sheet, swipe gestures.
 
-const input = (page: Page) => page.locator('form.input-bar').getByRole('textbox');
 const row = (page: Page, text: string) => page.locator('.row', { hasText: text }).first();
-
-async function add(page: Page, text: string) {
-  await input(page).fill(text);
-  await input(page).press('Enter');
-}
 
 /**
  * Swipe a row with touch-type pointer events dispatched on the row itself.
@@ -59,15 +54,9 @@ async function settled(page: Page, text: string, x: number) {
 
 test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await page.goto('/');
-  // Input bar is pinned to the bottom.
-  const bar = await page.locator('.input-bar').boundingBox();
-  const vp = page.viewportSize();
-  expect(bar && vp && bar.y + bar.height).toBeGreaterThan((vp?.height ?? 0) - 5);
-
-  // The empty state names the box, not where it is (bottom on phones, top on desktop).
-  await expect(page.locator('.empty').first()).toHaveText(
-    'Nothing here yet. Type in the “Add a task…” box and press Enter.',
-  );
+  // Same as desktop: an empty day with "+ New task" under it, nothing open.
+  await expect(page.locator('.empty').first()).toHaveText('No tasks yet.');
+  await expect(taskBox(page)).toHaveCount(0);
 
   // The page is never wider than the phone (chips rows scroll instead).
   const widths = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
@@ -76,6 +65,7 @@ test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await add(page, 'Book winter tyre change');
   await add(page, 'Order printer toner #house');
   await add(page, 'Move RDS snapshots');
+  await taskBox(page).press('Escape');
 
   await page.getByRole('checkbox', { name: /Book winter tyre change/ }).tap();
   await expect(row(page, 'Book winter tyre change')).toHaveClass(/is-done/);

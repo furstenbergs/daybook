@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { addTask as add, addNote } from './helpers';
 
 // M4 acceptance in the browser: "rds", "Muller" (finds "Müller") and "#aws";
 // results open their day with the entry selected; tag links; code blocks.
@@ -10,14 +11,8 @@ test.beforeEach(async ({ page, context }, info) => {
   });
 });
 
-const input = (page: Page) => page.locator('form.input-bar').getByRole('textbox');
 const searchBox = (page: Page) => page.getByRole('searchbox');
 const results = (page: Page) => page.locator('.result');
-async function add(page: Page, text: string) {
-  await input(page).fill(text);
-  await input(page).press('Enter');
-}
-
 test('search finds rds, Müller via Muller, and #aws; results open their day', async ({ page }) => {
   await page.goto('/');
   await add(page, 'Move RDS snapshots to 14-day retention #aws');
@@ -79,8 +74,7 @@ test('tag links open a tag search; the sidebar lists tags', async ({ page }) => 
 
 test('code blocks are highlighted and can be copied', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Note', exact: true }).click();
-  await add(page, 'Rotation');
+  await addNote(page, 'Rotation');
   const note = page.locator('.note-list .row', { hasText: 'Rotation' });
   await note.click();
   const panel = page.locator('aside.detail');

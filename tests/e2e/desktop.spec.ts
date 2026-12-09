@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { addTask as add, addNote, taskBox } from './helpers';
 
 // Each test (and each retry) runs as its own fresh user, so data never leaks
 // between tests. The header is honoured only when ENVIRONMENT=development.
@@ -10,19 +11,14 @@ test.beforeEach(async ({ page }, info) => {
 // Main flow on a desktop width (SPEC M2 acceptance): plan a day, tick things
 // off, add notes to tasks, nest sub-tasks, keyboard navigation.
 
-const input = (page: Page) => page.locator('form.input-bar').getByRole('textbox');
 const tasks = (page: Page) => page.locator('.task-list > [data-sort-id]');
 const row = (page: Page, text: string) => page.locator('.row', { hasText: text }).first();
-
-async function add(page: Page, text: string) {
-  await input(page).fill(text);
-  await input(page).press('Enter');
-}
 
 test('plan a day, tick, nest, note, log', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /\w+day \d+ \w+/ })).toBeVisible();
-  await expect(input(page)).toBeFocused();
+  // Nothing is open when the page loads; "+ New task" opens the editor.
+  await expect(taskBox(page)).toHaveCount(0);
 
   await add(page, 'Review billing PR #billing');
   await add(page, 'Renew Vodacom TLS certificate #vodacom !');
@@ -32,9 +28,12 @@ test('plan a day, tick, nest, note, log', async ({ page }) => {
   await expect(tasks(page).first().locator('.tag')).toHaveText('#vodacom');
 
   // Planning for tomorrow: shown as a chip, then hidden from today.
-  await input(page).fill('Call accountant about VAT >tomorrow');
+  await taskBox(page).fill('Call accountant about VAT >tomorrow');
   await expect(page.getByRole('button', { name: /Planned: Tomorrow/ })).toBeVisible();
-  await input(page).press('Enter');
+  await taskBox(page).press('Enter');
+  // Esc closes the editor (so Alt+arrows work again).
+  await taskBox(page).press('Escape');
+  await expect(taskBox(page)).toHaveCount(0);
   await expect(tasks(page)).toHaveCount(2);
   await page.keyboard.press('Alt+ArrowRight');
   await expect(page).toHaveURL(/\/day\/\d{4}-\d{2}-\d{2}$/);
@@ -47,22 +46,18 @@ test('plan a day, tick, nest, note, log', async ({ page }) => {
   await expect(page.getByText('Today · 2 tasks · 1 done')).toBeVisible();
   await expect(row(page, 'Review billing PR')).toHaveClass(/is-done/);
 
-  // Open the detail panel, then Tab-nest a sub-task under the selected task.
+  // Open the detail panel and add sub-tasks there.
   // Click the title text, not the middle: #vodacom in the row is a tag link.
   await row(page, 'Renew Vodacom')
     .locator('.row__title')
     .click({ position: { x: 20, y: 8 } });
   const panel = page.locator('aside.detail');
   await expect(panel.locator('.detail__kind')).toHaveText('Work · Task');
-  await input(page).fill('Generate CSR');
-  await input(page).press('Tab');
-  await expect(page.getByRole('button', { name: 'Stop nesting' })).toContainText(
-    'Under: Renew Vodacom',
-  );
-  await input(page).press('Enter');
-  await add(page, 'Install signed cert on load balancer');
-  await input(page).press('Shift+Tab');
-  await expect(page.getByRole('button', { name: 'Stop nesting' })).toHaveCount(0);
+  const subtask = panel.getByRole('textbox', { name: 'Add a sub-task…' });
+  await subtask.fill('Generate CSR');
+  await subtask.press('Enter');
+  await subtask.fill('Install signed cert on load balancer');
+  await subtask.press('Enter');
   await expect(row(page, 'Renew Vodacom').locator('.subtask')).toHaveCount(2);
   await expect(row(page, 'Renew Vodacom')).toContainText('0 of 2 sub-tasks');
 
@@ -87,10 +82,8 @@ test('plan a day, tick, nest, note, log', async ({ page }) => {
   await expect(panel).toHaveCount(0);
 
   // A log with a time and a note.
-  await page.getByRole('button', { name: 'Log', exact: true }).click();
-  await add(page, '19:00 Dinner with the neighbours #family');
-  await page.getByRole('button', { name: 'Note', exact: true }).click();
-  await add(page, 'Standup: keep RDS snapshots for 14 days');
+  await addNote(page, '19:00 Dinner with the neighbours #family', 'log');
+  await addNote(page, 'Standup: keep RDS snapshots for 14 days\n\nDecided at the weekly.');
   await expect(page.locator('.note-list .row')).toHaveCount(2);
   await expect(row(page, 'Dinner with the neighbours')).toContainText('19:00');
 
@@ -151,10 +144,10 @@ test('day navigation via mini calendar and German UI', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Deutsch' }).click();
   await page.getByRole('button', { name: 'Heute' }).first().click();
-  await expect(page.getByRole('textbox', { name: 'Aufgabe hinzufügen…' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Neue Aufgabe' })).toBeVisible();
   await expect(page.getByText(/KW \d+/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Today' }).first().click();
-  await expect(input(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New task' })).toBeVisible();
 });

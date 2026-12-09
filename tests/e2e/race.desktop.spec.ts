@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { addTask } from './helpers';
 
 // Regression (seen on CI): overlapping saves on a slow server. A day refetch
 // reads the database before later saves commit, but its response arrives after
@@ -34,11 +35,7 @@ async function slowNetwork(page: Page) {
 test('overlapping slow saves all end up on the page', async ({ page }) => {
   await slowNetwork(page);
   await page.goto('/');
-  const input = page.locator('form.input-bar').getByRole('textbox');
-  for (const t of ['Alpha', 'Bravo', 'Charlie']) {
-    await input.fill(`${t} task`);
-    await input.press('Enter');
-  }
+  for (const t of ['Alpha', 'Bravo', 'Charlie']) await addTask(page, `${t} task`);
   const titles = page.locator('.task-list > [data-sort-id] .row__title');
   await expect(titles).toHaveText(['Alpha task', 'Bravo task', 'Charlie task']);
   // Still correct once every save and refetch has settled.
@@ -48,11 +45,7 @@ test('overlapping slow saves all end up on the page', async ({ page }) => {
 
 test('a reschedule racing a tick does not come back', async ({ page }) => {
   await page.goto('/');
-  const input = page.locator('form.input-bar').getByRole('textbox');
-  for (const t of ['Keep me', 'Move me']) {
-    await input.fill(t);
-    await input.press('Enter');
-  }
+  for (const t of ['Keep me', 'Move me']) await addTask(page, t);
   const titles = page.locator('.task-list > [data-sort-id] .row__title');
   await expect(titles).toHaveText(['Keep me', 'Move me']);
   await sleep(500);
