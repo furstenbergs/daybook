@@ -133,18 +133,16 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
             {formatDay(day, lang, { weekday: 'long', day: 'numeric', month: 'short' })}
           </button>
         </h1>
-        <p className="day-sub muted">
+        {/* Year · week, then the day's snapshots (SPEC DP-3: weather now, more later)
+            on the same line; the hourly weather opens full width below. */}
+        <div className="day-sub muted">
           <span className="only-wide">{t('day.yearWeek', { year, week })}</span>
           <span className="only-narrow">
             {isToday ? t('day.todayWeek', { week }) : t('day.yearWeek', { year, week })}
           </span>
-        </p>
+          <WeatherChip day={day} today={today} enabled={me.weatherPlace !== null} />
+        </div>
       </header>
-
-      {/* Snapshot strip (SPEC DP-3): weather now; calendar etc. later. */}
-      <div className="snapshot-strip">
-        <WeatherChip day={day} today={today} enabled={me.weatherPlace !== null} />
-      </div>
 
       <div className="space-filter only-narrow">
         <button

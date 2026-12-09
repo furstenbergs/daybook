@@ -413,10 +413,10 @@ button:disabled {
 .day-sub {
   margin: 6px 0 0;
   font-size: 17px;
-}
-
-.snapshot-strip:empty {
-  display: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
 }
 
 /* ---------- Sections and rows ---------- */
@@ -924,6 +924,7 @@ textarea.detail__title {
   .day-sub {
     font-size: 15px;
     margin-top: 2px;
+    justify-content: center;
   }
 
   .space-filter {
@@ -1474,24 +1475,24 @@ a.button {
 
 /* ---------- Weather ---------- */
 
-.snapshot-strip:not(:empty) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: -6px 0 22px;
-}
 .weather {
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  /* The hour list scrolls inside; it must not widen the day column. */
-  min-width: 0;
-}
-.weather__hours {
-  min-width: 0;
+  /* Chip in the year/week line; the hours panel wraps onto its own line. */
+  display: contents;
 }
 .weather__chip {
-  justify-self: start;
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.weather__hours {
+  flex-basis: 100%;
+  /* The hour list scrolls inside; it must not widen the day column. */
+  min-width: 0;
+  text-align: left;
+  font-size: 16px;
+  color: var(--text);
+}
+.weather__chip {
   color: var(--text);
 }
 .weather__chip svg {

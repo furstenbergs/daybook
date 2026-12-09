@@ -184,3 +184,8 @@ Decided with you: weather for **today** with an **hourly detail**; the place is 
   - API tests stub `fetch`.
   - Browser tests run against `tests/e2e/fake-open-meteo.mjs` (a second Playwright web server), so CI never calls the real service.
   - The real response shapes were checked once by hand against the parser.
+
+### 2026-12-09: Small layout changes
+
+- **Appearance is only in Settings now.** The sidebar no longer has it, which leaves it calmer than the desktop mockup.
+- **The weather chip sits on the "Year · Week" line** under the date (centred on phones), instead of on its own row. The hourly panel opens full width below. The separate snapshot strip is gone; future snapshot chips (Home Assistant, calendar) will join the same line.

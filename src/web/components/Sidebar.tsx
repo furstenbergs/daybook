@@ -1,12 +1,10 @@
 import { CalendarRange, Search, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Me, SpaceDto } from '../../shared/api';
-import { THEMES, type Theme } from '../../shared/constants';
 import type { Day } from '../../shared/date';
-import { usePatchMe, useTags, useUpcoming } from '../lib/queries';
+import { useTags, useUpcoming } from '../lib/queries';
 import { emptySearch, navigate, type View } from '../lib/router';
 import { MiniCalendar } from './MiniCalendar';
-import { Segmented } from './Segmented';
 
 type Props = {
   me: Me;
@@ -19,7 +17,6 @@ type Props = {
 
 export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
   const { t } = useTranslation();
-  const patchMe = usePatchMe();
   const upcoming = useUpcoming();
   const tags = useTags();
   const topTags = (tags.data ?? []).slice(0, 15);
@@ -108,16 +105,6 @@ export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
         <span>{t('sidebar.search')}</span>
         <kbd>⌘K</kbd>
       </button>
-
-      <section>
-        <h2 className="section-title">{t('sidebar.appearance')}</h2>
-        <Segmented<Theme>
-          label={t('sidebar.appearance')}
-          value={me.theme}
-          options={THEMES.map((v) => ({ value: v, label: t(`theme.${v}`) }))}
-          onChange={(theme) => patchMe.mutate({ theme })}
-        />
-      </section>
 
       <button
         type="button"
