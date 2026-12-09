@@ -13,6 +13,8 @@ import {
 
 export * from './constants';
 
+import type { WeatherPlace } from './weather';
+
 // Shared API contracts (Zod schemas + inferred types) used by worker and web.
 
 export const meSchema = z.object({
@@ -24,13 +26,27 @@ export const meSchema = z.object({
   theme: z.enum(THEMES),
   today: z.string(),
 });
-export type Me = z.infer<typeof meSchema>;
+export type Me = z.infer<typeof meSchema> & {
+  /** Place for the weather chip, or null when weather is off. */
+  weatherPlace: WeatherPlace | null;
+};
+
+export const weatherPlaceSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100),
+    admin1: z.string().max(100).nullable(),
+    country: z.string().max(100).nullable(),
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+  })
+  .strict();
 
 export const patchMeSchema = z
   .object({
     locale: z.enum(LOCALES),
     theme: z.enum(THEMES),
     timezone: z.string().min(1).max(64),
+    weatherPlace: weatherPlaceSchema.nullable(),
   })
   .partial()
   .strict();

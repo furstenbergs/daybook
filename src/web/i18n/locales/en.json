@@ -211,5 +211,35 @@
       "task": "Enter adds the task and keeps this open for the next one · Esc closes",
       "note": "⌘/Ctrl+Enter saves · Esc cancels"
     }
+  },
+  "weather": {
+    "kind": {
+      "clear": "clear",
+      "mostlyClear": "mostly clear",
+      "partlyCloudy": "partly cloudy",
+      "overcast": "overcast",
+      "fog": "fog",
+      "drizzle": "drizzle",
+      "freezingDrizzle": "freezing drizzle",
+      "rain": "rain",
+      "freezingRain": "freezing rain",
+      "snow": "snow",
+      "showers": "showers",
+      "snowShowers": "snow showers",
+      "thunder": "thunderstorm",
+      "thunderHail": "thunderstorm with hail"
+    },
+    "showHours": "Show the day by hour",
+    "byHour": "Weather by hour",
+    "precip": "{{mm}} mm rain",
+    "attribution": "Weather data by Open-Meteo.com",
+    "title": "Weather",
+    "help": "Shows today’s weather on the day page. Only the coordinates of the place you choose are sent to Open-Meteo.",
+    "search": "Search a town…",
+    "none": "No places found.",
+    "off": "Off",
+    "change": "Change",
+    "remove": "Turn off",
+    "current": "Weather for {{place}}"
   }
 }

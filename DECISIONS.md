@@ -164,3 +164,23 @@ Requested after using the app. The single-line box at the top (on phones, a bar 
 - **Optional syntax still works** (`#tag`, `>date`, trailing `!`, leading `HH:MM` in logs) and shows as removable chips.
 - **Sub-tasks:** Tab-nesting is gone; sub-tasks are added in the task's detail panel. The keyboard shortcuts are now Enter, ⌘/Ctrl+K, Alt+←/→ and Esc.
 - **Empty states** are a short line ("No tasks yet.") with the button right below, instead of a dashed box.
+
+### 2026-12-09: Weather (first v2 slice)
+
+Decided with you: weather for **today** with an **hourly detail**; the place is set through a **search in Settings** and stored **plain** (town-level). There's no forecast for future days and no backfill of older days.
+
+- **Source:** Open-Meteo (free, no key, CC BY 4.0; the attribution link is shown with the hours). Only the Worker calls it; the browser never does. The base URLs are `vars` (`OPEN_METEO_URL`, `OPEN_METEO_GEOCODING_URL`), so tests can point them at a fake.
+- **Place:** `PATCH /api/me { weatherPlace }`; `GET /api/me` returns it.
+  - Stored as one `integrations` row (kind `weather`, JSON `{ v: 1, place }`), coordinates rounded to 2 decimals (about 1 km). It's not encrypted: nothing in it is secret. Encryption (`INTEGRATIONS_KEY`) comes with integrations that hold credentials or private URLs.
+  - `GET /api/places?q=` proxies the place search, in the user's language. If it fails: 502 `upstream`.
+- **Weather:** `GET /api/weather/:day` returns a `WeatherDto` or `null` (no place, a future day, or a past day with nothing recorded).
+  - Today's value is stored in `day_snapshots` (source `weather`) and refreshed at most hourly.
+  - A past day that was recorded while still ahead is fetched once more and marked `final`, if it's within 90 days. After that it stays with the day.
+  - If Open-Meteo fails, the stored value is shown.
+  - Changing the place drops today's snapshot.
+- **Cron:** every hourly run keeps today's snapshot (refreshing after 3 hours) and finalises yesterday's, for everyone with a place, so days get weather even when the app isn't opened.
+- **UI:** a chip in the day's snapshot strip ("3° – 7°, rain", with a lucide icon). It opens the hours (time, icon, temperature, rain chance from 10%) centred on the current hour, plus the place, the day's rain total and the attribution. Weather codes map to 14 kinds with en/de descriptions.
+- **Tests:**
+  - API tests stub `fetch`.
+  - Browser tests run against `tests/e2e/fake-open-meteo.mjs` (a second Playwright web server), so CI never calls the real service.
+  - The real response shapes were checked once by hand against the parser.

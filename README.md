@@ -16,6 +16,7 @@ A self-hosted daily planner and journal. Every day is a dated page holding that 
 | Shared | Zod schemas, date and input parsing, search query building (`src/shared`) |
 | Auth | Cloudflare Access; the Worker checks the Access JWT itself |
 | Backups | Nightly SQL dump to R2 bucket `daybook-backups` (30-day lifecycle rule) |
+| Weather | Open-Meteo (free, no key), called only by the Worker; set the place in Settings → Weather |
 | CI/CD | GitHub Actions: lint, typecheck, tests, build, e2e; deploy on `main` |
 
 ## Local development
@@ -87,6 +88,7 @@ The app needs no runtime secrets (`INTEGRATIONS_KEY` arrives with v2 integration
 - **Hourly cron** (`0 * * * *`, UTC):
   - Carries over unfinished tasks for anyone whose local date changed. This also runs on the first request of a new day.
   - At 02:00 UTC: backs up to R2, then hard-deletes entries soft-deleted more than 30 days ago.
+- **Weather:** the cron also keeps today's weather snapshot and finalises yesterday's, for everyone who has set a place.
 - **Logs:** Cloudflare dashboard → Workers → `daybook` → Logs (observability is on). Each cron run logs one line of JSON (`{"cron": …}`).
 - **Export:** Settings → Export: Markdown (zip, one file per day) or JSON. It's handy before risky changes.
 

@@ -9,6 +9,7 @@ import { meRoutes } from './routes/me';
 import { searchRoutes, tagRoutes } from './routes/search';
 import { spaceRoutes } from './routes/spaces';
 import { upcomingRoutes } from './routes/upcoming';
+import { placeRoutes, weatherRoutes } from './routes/weather';
 
 // Runtime-agnostic Hono app. Worker specifics stay in ./index.ts.
 export const app = new Hono<AppEnv>().basePath('/api');
@@ -27,6 +28,8 @@ app.route('/upcoming', upcomingRoutes);
 app.route('/search', searchRoutes);
 app.route('/tags', tagRoutes);
 app.route('/export', exportRoutes);
+app.route('/weather', weatherRoutes);
+app.route('/places', placeRoutes);
 
 app.notFound((c) => errorResponse(c, notFound('No such endpoint')));
 app.onError((err, c) => errorResponse(c, err));

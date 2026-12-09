@@ -1471,3 +1471,95 @@ a.button {
   margin: 0;
   font-size: 13px;
 }
+
+/* ---------- Weather ---------- */
+
+.snapshot-strip:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -6px 0 22px;
+}
+.weather {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  /* The hour list scrolls inside; it must not widen the day column. */
+  min-width: 0;
+}
+.weather__hours {
+  min-width: 0;
+}
+.weather__chip {
+  justify-self: start;
+  color: var(--text);
+}
+.weather__chip svg {
+  color: var(--text-muted);
+}
+.weather__hours {
+  padding: 10px 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.weather__hours ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+}
+.weather__hours li {
+  flex: none;
+  min-width: 44px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.weather__hours li.is-now {
+  background: var(--surface-muted);
+  font-weight: 600;
+}
+.weather__time,
+.weather__rain {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.weather__rain {
+  min-height: 1.2em;
+  color: var(--accent);
+}
+.weather__meta {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+.weather__meta a {
+  color: inherit;
+}
+.weather-setting__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.weather-setting__search {
+  display: grid;
+  gap: 6px;
+  max-width: 480px;
+}
+.weather-setting__results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.weather-setting__results .link-button {
+  min-height: 40px;
+  color: var(--accent);
+}

@@ -26,10 +26,18 @@ export default defineConfig({
       testMatch: /phone/,
     },
   ],
-  webServer: {
-    command: `rm -rf .wrangler/e2e && wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && DAYBOOK_E2E=1 vite dev --port ${PORT} --strictPort --bypass-lock`,
-    url: `http://localhost:${PORT}/api/me`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      // Stand-in for Open-Meteo (weather), so tests never call the real service.
+      command: 'node tests/e2e/fake-open-meteo.mjs',
+      url: 'http://localhost:5175/health',
+      reuseExistingServer: false,
+    },
+    {
+      command: `rm -rf .wrangler/e2e && wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && DAYBOOK_E2E=1 vite dev --port ${PORT} --strictPort --bypass-lock`,
+      url: `http://localhost:${PORT}/api/me`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

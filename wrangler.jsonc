@@ -33,7 +33,10 @@
     "ENVIRONMENT": "production",
     "ACCESS_TEAM_DOMAIN": "furstenberg-consulting.cloudflareaccess.com",
     "ACCESS_AUD": "ec7c1f13e8c7c8414917e4d4783a630c725c954bcce32b8a176ca12795b3eb4d",
-    "DEFAULT_SPACES": "Work:blue,Personal:green"
+    "DEFAULT_SPACES": "Work:blue,Personal:green",
+    // Weather (Open-Meteo, free, no key). Overridden by the e2e tests' fake.
+    "OPEN_METEO_URL": "https://api.open-meteo.com",
+    "OPEN_METEO_GEOCODING_URL": "https://geocoding-api.open-meteo.com"
   },
 
   // Hourly (UTC); carry-over handles each user's local midnight in code.

@@ -10,6 +10,7 @@ import { allRoots, findEntry } from '../lib/tree';
 import { Composer } from './Composer';
 import { NoteRow } from './NoteRow';
 import { type TaskCtx, TaskList } from './TaskRow';
+import { WeatherChip } from './Weather';
 
 type Props = {
   me: Me;
@@ -140,8 +141,10 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
         </p>
       </header>
 
-      {/* Snapshot strip (weather, calendar…) is v2: placeholder slot. */}
-      <div className="snapshot-strip" />
+      {/* Snapshot strip (SPEC DP-3): weather now; calendar etc. later. */}
+      <div className="snapshot-strip">
+        <WeatherChip day={day} today={today} enabled={me.weatherPlace !== null} />
+      </div>
 
       <div className="space-filter only-narrow">
         <button

@@ -211,5 +211,35 @@
       "task": "Enter fügt die Aufgabe hinzu, das Feld bleibt für die nächste offen · Esc schliesst",
       "note": "⌘/Strg+Enter speichert · Esc bricht ab"
     }
+  },
+  "weather": {
+    "kind": {
+      "clear": "klar",
+      "mostlyClear": "meist klar",
+      "partlyCloudy": "teilweise bewölkt",
+      "overcast": "bedeckt",
+      "fog": "Nebel",
+      "drizzle": "Nieselregen",
+      "freezingDrizzle": "gefrierender Nieselregen",
+      "rain": "Regen",
+      "freezingRain": "gefrierender Regen",
+      "snow": "Schnee",
+      "showers": "Schauer",
+      "snowShowers": "Schneeschauer",
+      "thunder": "Gewitter",
+      "thunderHail": "Gewitter mit Hagel"
+    },
+    "showHours": "Den Tag nach Stunden zeigen",
+    "byHour": "Wetter nach Stunden",
+    "precip": "{{mm}} mm Regen",
+    "attribution": "Wetterdaten von Open-Meteo.com",
+    "title": "Wetter",
+    "help": "Zeigt das heutige Wetter auf der Tagesseite. An Open-Meteo gehen nur die Koordinaten des gewählten Orts.",
+    "search": "Ort suchen…",
+    "none": "Keine Orte gefunden.",
+    "off": "Aus",
+    "change": "Ändern",
+    "remove": "Ausschalten",
+    "current": "Wetter für {{place}}"
   }
 }

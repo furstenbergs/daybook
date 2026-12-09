@@ -1,5 +1,5 @@
-import { Archive, ArchiveRestore, ChevronLeft, Download, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Archive, ArchiveRestore, ChevronLeft, Download, MapPin, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Me, SpaceDto } from '../../shared/api';
 import {
@@ -10,8 +10,15 @@ import {
   THEMES,
   type Theme,
 } from '../../shared/constants';
+import type { WeatherPlace } from '../../shared/weather';
 import { formatTime } from '../lib/format';
-import { useCreateSpace, useDeleteSpace, usePatchMe, usePatchSpace } from '../lib/queries';
+import {
+  useCreateSpace,
+  useDeleteSpace,
+  usePatchMe,
+  usePatchSpace,
+  usePlaces,
+} from '../lib/queries';
 import { navigate } from '../lib/router';
 import { Segmented } from './Segmented';
 
@@ -84,6 +91,8 @@ export function SettingsPage({ me, spaces }: { me: Me; spaces: SpaceDto[] }) {
           })}
         </p>
       </section>
+
+      <WeatherSetting me={me} />
 
       <section className="settings__section">
         <h2 className="section-title">{t('sidebar.spaces')}</h2>
@@ -292,5 +301,70 @@ function AddSpace() {
         <Plus size={16} aria-hidden="true" /> {t('settings.addSpace')}
       </button>
     </form>
+  );
+}
+
+const placeLabel = (p: WeatherPlace) =>
+  [p.name, p.admin1 !== p.name ? p.admin1 : null, p.country].filter(Boolean).join(', ');
+
+/** Weather place: search a town (through the Worker), pick it, or turn weather off. */
+function WeatherSetting({ me }: { me: Me }) {
+  const { t } = useTranslation();
+  const patchMe = usePatchMe();
+  const [searching, setSearching] = useState(me.weatherPlace === null);
+  const [text, setText] = useState('');
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setQ(text.trim()), 300);
+    return () => clearTimeout(id);
+  }, [text]);
+  const places = usePlaces(q);
+  const choose = (weatherPlace: WeatherPlace | null) => {
+    patchMe.mutate({ weatherPlace });
+    setSearching(weatherPlace === null);
+    setText('');
+  };
+
+  return (
+    <section className="settings__section">
+      <h2 className="section-title">{t('weather.title')}</h2>
+      <p className="muted small">{t('weather.help')}</p>
+      {me.weatherPlace && (
+        <div className="weather-setting__current">
+          <MapPin size={16} aria-hidden="true" />
+          <span>{t('weather.current', { place: placeLabel(me.weatherPlace) })}</span>
+          <button type="button" className="button" onClick={() => setSearching((v) => !v)}>
+            {t('weather.change')}
+          </button>
+          <button type="button" className="button" onClick={() => choose(null)}>
+            {t('weather.remove')}
+          </button>
+        </div>
+      )}
+      {searching && (
+        <div className="weather-setting__search">
+          <input
+            className="add-line"
+            type="search"
+            value={text}
+            placeholder={t('weather.search')}
+            aria-label={t('weather.search')}
+            onChange={(e) => setText(e.target.value)}
+          />
+          {q.length >= 2 && places.data && (
+            <ul className="weather-setting__results">
+              {places.data.length === 0 && <li className="muted small">{t('weather.none')}</li>}
+              {places.data.map((p) => (
+                <li key={`${p.latitude},${p.longitude}`}>
+                  <button type="button" className="link-button" onClick={() => choose(p)}>
+                    {placeLabel(p)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
   );
 }

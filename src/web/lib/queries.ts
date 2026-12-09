@@ -17,6 +17,7 @@ import type {
   TagDto,
   UpcomingDto,
 } from '../../shared/api';
+import type { WeatherDto, WeatherPlace } from '../../shared/weather';
 import { api } from './api';
 import { addChild, removeFromDay, reorderSiblings, updateInDay } from './tree';
 
@@ -40,7 +41,13 @@ export function usePatchMe() {
     onError: (_err, _patch, ctx) => {
       if (ctx?.prev) qc.setQueryData(['me'], ctx.prev);
     },
-    onSuccess: (me) => qc.setQueryData(['me'], me),
+    onSuccess: (me, patch) => {
+      qc.setQueryData(['me'], me);
+      // Another place (or none) or another time zone: cached weather is wrong now.
+      if (patch.weatherPlace !== undefined || patch.timezone) {
+        qc.removeQueries({ queryKey: ['weather'] });
+      }
+    },
   });
 }
 
@@ -65,6 +72,24 @@ export const useSearch = (params: URLSearchParams, enabled: boolean) =>
     queryKey: ['search', params.toString()],
     queryFn: () => api<SearchDto>(`/search?${params}`),
     enabled,
+    placeholderData: (prev) => prev,
+  });
+
+/** The day's weather snapshot, or null. Refreshed at most every 30 minutes on the client. */
+export const useWeather = (day: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['weather', day],
+    queryFn: () => api<WeatherDto | null>(`/weather/${day}`),
+    enabled,
+    staleTime: 30 * 60 * 1000,
+  });
+
+/** Place search for the weather setting (proxied by the Worker). */
+export const usePlaces = (q: string) =>
+  useQuery({
+    queryKey: ['places', q],
+    queryFn: () => api<WeatherPlace[]>(`/places?q=${encodeURIComponent(q)}`),
+    enabled: q.trim().length >= 2,
     placeholderData: (prev) => prev,
   });
 
