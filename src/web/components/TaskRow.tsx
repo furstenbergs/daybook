@@ -1,9 +1,9 @@
-import { ChevronRight, Star } from 'lucide-react';
+import { ArrowRight, ChevronRight, CornerDownRight, Star } from 'lucide-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EntryDto, SpaceDto } from '../../shared/api';
-import { addDays } from '../../shared/date';
-import { formatTime } from '../lib/format';
+import { addDays, daysBetween } from '../../shared/date';
+import { formatTime, useRelativeDay } from '../lib/format';
 import { clickSuppressed, useSortable, useSwipe } from '../lib/gestures';
 import { usePatchEntry } from '../lib/queries';
 import { navigate } from '../lib/router';
@@ -14,6 +14,8 @@ import { SpaceTag } from './SpaceTag';
 
 type Ctx = {
   spaces: Map<string, SpaceDto>;
+  /** The page's day (Upcoming: the task's own planned day). */
+  day: string;
   today: string;
   timezone: string;
   selectedId: string | null;
@@ -92,13 +94,15 @@ function TaskRow({
   const done = task.status === 'done' || task.status === 'dropped';
   const swipe = useSwipe({
     actionsWidth: 192,
-    onSwipeRight: () => patch.mutate({ id: task.id, patch: { status: 'done' } }),
+    onSwipeRight: () => patch.mutate({ id: task.id, patch: { status: 'done', onDay: ctx.day } }),
   });
   const stats = subtaskStats(task);
   const subtasks = task.children.filter((c) => c.type === 'task');
   const space = ctx.spaces.get(task.spaceId);
 
+  const relDay = useRelativeDay(ctx.today);
   const meta: string[] = [];
+  if (task.followsUpId && !nested) meta.push(t('task.followUp'));
   if (task.status === 'doing' && task.doingSince) {
     meta.push(
       t('task.doingSince', { time: formatTime(task.doingSince, ctx.timezone, i18n.language) }),
@@ -158,7 +162,7 @@ function TaskRow({
       {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer shortcut; keyboard users use the details button */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard users use the details button */}
       <div
-        className={`row ${nested ? 'row--sub' : ''} ${done ? 'is-done' : ''}`}
+        className={`row ${nested ? 'row--sub' : ''} ${done ? 'is-done' : ''} ${task.departed ? 'is-departed' : ''}`}
         style={swipe.offset ? { transform: `translateX(${swipe.offset}px)` } : undefined}
         {...rowHandlers}
         onClick={(e) => {
@@ -172,7 +176,9 @@ function TaskRow({
         <Checkbox
           status={task.status}
           label={task.body}
-          onToggle={() => patch.mutate({ id: task.id, patch: { status: toggled(task) } })}
+          onToggle={() =>
+            patch.mutate({ id: task.id, patch: { status: toggled(task), onDay: ctx.day } })
+          }
         />
         <div className="row__main">
           <div className="row__title">
@@ -181,7 +187,28 @@ function TaskRow({
             )}
             <EntryBody body={task.body} />
           </div>
-          {meta.length > 0 && <div className="row__meta">{meta.join(' · ')}</div>}
+          {(meta.length > 0 || task.carried || task.departed) && (
+            <div className="row__meta">
+              {task.carried && (
+                <span className="badge badge--carried">
+                  {t('task.carriedFrom', {
+                    day: relDay(task.originDay),
+                    count: daysBetween(task.originDay, ctx.day),
+                  })}
+                </span>
+              )}
+              {task.departed && (
+                <span className="badge badge--departed">
+                  <ArrowRight size={12} aria-hidden="true" />
+                  {t(`task.departed.${task.departed.kind}`, { day: relDay(task.departed.to) })}
+                </span>
+              )}
+              {task.followsUpId && !nested && (
+                <CornerDownRight size={13} className="row__meta-icon" aria-hidden="true" />
+              )}
+              {meta.join(' · ')}
+            </div>
+          )}
           {!nested && subtasks.length > 0 && <TaskList tasks={subtasks} ctx={ctx} nested />}
         </div>
         {!nested && <SpaceTag space={space} />}

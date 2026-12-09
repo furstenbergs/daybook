@@ -1,7 +1,8 @@
-import { CalendarDays, Pencil, Star, Trash2, X } from 'lucide-react';
+import { CalendarDays, CornerDownRight, Pencil, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  type EntryDetailDto,
   type EntryDto,
   type EventDto,
   MAX_TASK_DEPTH,
@@ -10,12 +11,14 @@ import {
   STATUSES,
   type Status,
 } from '../../shared/api';
+import { addDays, formatDay } from '../../shared/date';
 import { extractTags } from '../../shared/parse';
 import { formatTime, useRelativeDay } from '../lib/format';
 import {
   useCreateEntry,
   useDeleteEntry,
   useEntry,
+  useFollowUp,
   useMoveEntry,
   usePatchEntry,
 } from '../lib/queries';
@@ -72,6 +75,7 @@ export function DetailPanel({ id, me, day, spaces }: Props) {
           <PanelBody
             entry={entry}
             events={detail.data.events}
+            links={detail.data}
             me={me}
             day={day}
             spaces={spaces}
@@ -87,6 +91,7 @@ export function DetailPanel({ id, me, day, spaces }: Props) {
 function PanelBody({
   entry,
   events,
+  links,
   me,
   day,
   spaces,
@@ -95,6 +100,7 @@ function PanelBody({
 }: {
   entry: EntryDto;
   events: EventDto[];
+  links: Pick<EntryDetailDto, 'followsUp' | 'followUps'>;
   me: Me;
   day: string;
   spaces: SpaceDto[];
@@ -134,7 +140,7 @@ function PanelBody({
             <select
               value={entry.status ?? 'open'}
               disabled={!canEdit}
-              onChange={(e) => set({ status: e.target.value as Status })}
+              onChange={(e) => set({ status: e.target.value as Status, onDay: day })}
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
@@ -303,25 +309,74 @@ function PanelBody({
         </section>
       )}
 
+      {(entry.type !== 'log' || links.followsUp) && (
+        <section className="detail__section">
+          <h3 className="section-title">{t('followUp.title')}</h3>
+          {links.followsUp && (
+            <p className="follow-link">
+              <span className="muted">{t('followUp.followsUp')}</span>{' '}
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => navigate({ entry: links.followsUp?.id ?? null })}
+              >
+                <EntryBody body={links.followsUp.body} />
+              </button>{' '}
+              <span className="muted">· {relDay(links.followsUp.originDay)}</span>
+            </p>
+          )}
+          {links.followUps.map((f) => (
+            <p key={f.id} className="follow-link">
+              <CornerDownRight size={14} aria-hidden="true" />
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => navigate({ entry: f.id })}
+              >
+                <EntryBody body={f.body} />
+              </button>{' '}
+              <span className="muted">
+                · {f.plannedDay ? relDay(f.plannedDay) : relDay(f.originDay)}
+                {f.status === 'done' ? ` · ${t('status.done')}` : ''}
+              </span>
+            </p>
+          ))}
+          {canEdit && entry.type !== 'log' && <FollowUpForm entry={entry} today={me.today} />}
+        </section>
+      )}
+
       <section className="detail__section">
         <h3 className="section-title">{t('detail.history')}</h3>
         <ul className="detail__history">
-          {events.map((ev) => (
-            <li key={ev.id}>
-              <strong>
-                {t(`event.${ev.kind}`, {
-                  to:
-                    ev.kind === 'status'
-                      ? t(`status.${ev.toValue}`)
-                      : ev.toValue && /^\d{4}-\d{2}-\d{2}$/.test(ev.toValue)
-                        ? relDay(ev.toValue)
-                        : ev.toValue,
-                })}
-              </strong>
-              {' · '}
-              {relDay(ev.day)}, {formatTime(ev.at, me.timezone, i18n.language)}
-            </li>
-          ))}
+          {groupEvents(events).map((g) =>
+            g.kind === 'carried' && g.events.length > 1 ? (
+              <li key={g.events[0]?.id}>
+                <strong>{t('event.carriedTimes', { count: g.events.length })}</strong>
+                {' · '}
+                {g.events
+                  .map((ev) => formatDay(ev.toValue ?? ev.day, i18n.language, { day: 'numeric' }))
+                  .join(', ')}{' '}
+                {formatDay(g.events.at(-1)?.toValue ?? '', i18n.language, { month: 'short' })}
+              </li>
+            ) : (
+              g.events.map((ev) => (
+                <li key={ev.id}>
+                  <strong>
+                    {t(`event.${ev.kind}`, {
+                      to:
+                        ev.kind === 'status'
+                          ? t(`status.${ev.toValue}`)
+                          : ev.toValue && /^\d{4}-\d{2}-\d{2}$/.test(ev.toValue)
+                            ? relDay(ev.toValue)
+                            : ev.toValue,
+                    })}
+                  </strong>
+                  {' · '}
+                  {relDay(ev.day)}, {formatTime(ev.at, me.timezone, i18n.language)}
+                </li>
+              ))
+            ),
+          )}
         </ul>
       </section>
 
@@ -471,4 +526,83 @@ function AddLine({
       }}
     />
   );
+}
+
+/** "Follow up": a linked task on a later day (SPEC T-12). */
+function FollowUpForm({ entry, today }: { entry: EntryDto; today: string }) {
+  const { t } = useTranslation();
+  const relDay = useRelativeDay(today);
+  const followUp = useFollowUp();
+  const [open, setOpen] = useState(false);
+  const [body, setBody] = useState(entry.body);
+  const [day, setDay] = useState(addDays(today, 1));
+
+  if (!open) {
+    return (
+      <button type="button" className="button" onClick={() => setOpen(true)}>
+        <CornerDownRight size={16} aria-hidden="true" /> {t('followUp.create')}
+      </button>
+    );
+  }
+  const quick = [addDays(today, 1), addDays(today, 7)];
+  return (
+    <form
+      className="follow-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!body.trim()) return;
+        followUp.mutate({ id: entry.id, input: { body: body.trim(), plannedDay: day } });
+        setOpen(false);
+        setBody(entry.body);
+      }}
+    >
+      <input
+        className="add-line"
+        aria-label={t('followUp.text')}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+      />
+      <div className="detail__chips">
+        {quick.map((d) => (
+          <button
+            key={d}
+            type="button"
+            className={day === d ? 'chip is-active' : 'chip'}
+            aria-pressed={day === d}
+            onClick={() => setDay(d)}
+          >
+            {relDay(d)}
+          </button>
+        ))}
+        <label className="chip select-chip">
+          <span className="visually-hidden">{t('detail.plannedLabel')}</span>
+          <input
+            type="date"
+            min={addDays(today, 1)}
+            value={day}
+            onChange={(e) => e.target.value && setDay(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="detail__chips">
+        <button type="submit" className="button button--primary">
+          {t('followUp.submit', { day: relDay(day) })}
+        </button>
+        <button type="button" className="button" onClick={() => setOpen(false)}>
+          {t('detail.cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Consecutive carry-overs collapse into one history line ("Carried over 4× · 4, 5, 6, 7 Dec"). */
+function groupEvents(events: EventDto[]) {
+  const groups: { kind: EventDto['kind']; events: EventDto[] }[] = [];
+  for (const ev of events) {
+    const last = groups.at(-1);
+    if (last && last.kind === 'carried' && ev.kind === 'carried') last.events.push(ev);
+    else groups.push({ kind: ev.kind, events: [ev] });
+  }
+  return groups;
 }

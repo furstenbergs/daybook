@@ -45,9 +45,12 @@
   },
   "sections": {
     "carried": "Übertragen · {{count}}",
-    "today": "Heute · {{count}} Aufgaben · {{done}} erledigt",
-    "tasks": "Aufgaben · {{count}} · {{done}} erledigt",
-    "notesLog": "Notizen und Log"
+    "notesLog": "Notizen und Log",
+    "departed": "Auf einen anderen Tag verschoben",
+    "today_one": "Heute · {{count}} Aufgabe · {{done}} erledigt",
+    "today_other": "Heute · {{count}} Aufgaben · {{done}} erledigt",
+    "tasks_one": "Aufgaben · {{count}} · {{done}} erledigt",
+    "tasks_other": "Aufgaben · {{count}} · {{done}} erledigt"
   },
   "empty": {
     "today": "Noch nichts da. Schreib oben ins Feld und drück Enter.",
@@ -88,7 +91,15 @@
     "swipeHint": "Nach links wischen zum Verschieben, nach rechts zum Erledigen",
     "tomorrow": "Morgen",
     "pickDay": "Tag wählen",
-    "reorder": "Ziehen zum Sortieren"
+    "reorder": "Ziehen zum Sortieren",
+    "followUp": "Nachverfolgung",
+    "carriedFrom_one": "seit {{day}} · {{count}} Tag",
+    "carriedFrom_other": "seit {{day}} · {{count}} Tagen",
+    "departed": {
+      "carried": "übertragen → {{day}}",
+      "rescheduled": "verschoben → {{day}}",
+      "planned": "geplant für {{day}}"
+    }
   },
   "detail": {
     "close": "Schliessen",
@@ -120,6 +131,22 @@
     "rescheduled": "Verschoben auf {{to}}",
     "edited": "Bearbeitet",
     "note_added": "Notiz hinzugefügt",
-    "followed_up": "Nachverfolgt"
+    "followed_up": "Nachverfolgt",
+    "carriedTimes_one": "Übertragen",
+    "carriedTimes_other": "{{count}}× übertragen"
+  },
+  "upcoming": {
+    "title": "Demnächst",
+    "subtitle": "Geplant für die nächsten 30 Tage",
+    "empty": "Für die nächsten 30 Tage ist nichts geplant. Mit >Datum planst du eine Aufgabe.",
+    "link_one": "Demnächst · {{count}} Aufgabe in den nächsten 30 Tagen",
+    "link_other": "Demnächst · {{count}} Aufgaben in den nächsten 30 Tagen"
+  },
+  "followUp": {
+    "title": "Nachverfolgung",
+    "followsUp": "Nachverfolgung von",
+    "create": "Nachverfolgen",
+    "text": "Aufgabe zur Nachverfolgung",
+    "submit": "Für {{day}} anlegen"
   }
 }

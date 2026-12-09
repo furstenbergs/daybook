@@ -1,9 +1,9 @@
-import { Search } from 'lucide-react';
+import { CalendarRange, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LOCALES, type Locale, type Me, type SpaceDto, THEMES, type Theme } from '../../shared/api';
 import type { Day } from '../../shared/date';
-import { usePatchMe } from '../lib/queries';
-import { navigate } from '../lib/router';
+import { usePatchMe, useUpcoming } from '../lib/queries';
+import { navigate, type View } from '../lib/router';
 import { MiniCalendar } from './MiniCalendar';
 import { Segmented } from './Segmented';
 
@@ -13,11 +13,13 @@ type Props = {
   spaces: SpaceDto[];
   filter: string[];
   counts: Record<string, number>;
+  view: View;
 };
 
-export function Sidebar({ me, day, spaces, filter, counts }: Props) {
+export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
   const { t } = useTranslation();
   const patchMe = usePatchMe();
+  const upcoming = useUpcoming();
   const active = spaces.filter((s) => !s.archivedAt);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const toggle = (id: string) =>
@@ -30,6 +32,17 @@ export function Sidebar({ me, day, spaces, filter, counts }: Props) {
     <aside className="sidebar">
       <h1 className="brand">{t('app.name')}</h1>
       <MiniCalendar day={day} today={me.today} />
+
+      <button
+        type="button"
+        className={`space-item ${view === 'upcoming' ? 'is-active' : ''}`}
+        aria-pressed={view === 'upcoming'}
+        onClick={() => navigate({ view: 'upcoming', entry: null })}
+      >
+        <CalendarRange size={16} aria-hidden="true" />
+        <span>{t('upcoming.title')}</span>
+        <span className="count">{upcoming.data?.tasks.length ?? 0}</span>
+      </button>
 
       <section>
         <h2 className="section-title">{t('sidebar.spaces')}</h2>

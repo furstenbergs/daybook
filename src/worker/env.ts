@@ -8,7 +8,8 @@ export type Bindings = Env & {
   DEV_USER_EMAIL?: string;
 };
 
-export type Db = DrizzleD1Database<typeof schema>;
+/** Drizzle over D1; `$client` is the raw binding (used where Drizzle can't batch raw SQL). */
+export type Db = DrizzleD1Database<typeof schema> & { $client: D1Database };
 
 export type AppEnv = {
   Bindings: Bindings;

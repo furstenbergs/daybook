@@ -36,5 +36,8 @@
     "DEFAULT_SPACES": "Work:blue,Personal:green"
   },
 
+  // Hourly (UTC); carry-over handles each user's local midnight in code.
+  "triggers": { "crons": ["0 * * * *"] },
+
   "observability": { "enabled": true }
 }

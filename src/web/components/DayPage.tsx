@@ -1,10 +1,10 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
 import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
-import { useMoveEntry } from '../lib/queries';
+import { useMoveEntry, useUpcoming } from '../lib/queries';
 import { navigate } from '../lib/router';
-import { findEntry } from '../lib/tree';
+import { allRoots, findEntry } from '../lib/tree';
 import { InputBar } from './InputBar';
 import { NoteRow } from './NoteRow';
 import { type TaskCtx, TaskList } from './TaskRow';
@@ -19,7 +19,7 @@ type Props = {
 };
 
 export function goToDay(day: Day, today: Day) {
-  navigate({ day: day === today ? null : day, entry: null });
+  navigate({ view: 'day', day: day === today ? null : day, entry: null });
 }
 
 export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
@@ -31,18 +31,23 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
   const isToday = day === today;
 
   const inFilter = (e: EntryDto) => filter.length === 0 || filter.includes(e.spaceId);
+  const carried = data?.carried.filter(inFilter) ?? [];
   const tasks = data?.tasks.filter(inFilter) ?? [];
+  const departed = data?.departed.filter(inFilter) ?? [];
+  const upcoming = useUpcoming();
+  const upcomingCount = upcoming.data?.tasks.filter(inFilter).length ?? 0;
   const notes = data?.notes.filter(inFilter) ?? [];
   const done = tasks.filter((x) => x.status === 'done').length;
   const spaceMap = new Map(spaces.map((s) => [s.id, s]));
 
   const ctx: TaskCtx = {
     spaces: spaceMap,
+    day,
     today,
     timezone: me.timezone,
     selectedId,
     onReorder: (id, afterId, beforeId) => {
-      const entry = data && findEntry(data.tasks, id);
+      const entry = data && findEntry(allRoots(data), id);
       move.mutate({
         id,
         move: { parentId: entry?.parentId ?? null, afterId, beforeId },
@@ -52,8 +57,11 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
   };
 
   const nestCandidate = (lastAdded: string | null) => {
-    const pick = (id: string | null) => (id && data ? findEntry(data.tasks, id) : null);
-    return pick(selectedId) ?? pick(lastAdded) ?? tasks.at(-1) ?? null;
+    const pick = (id: string | null) => {
+      const e = id && data ? findEntry(allRoots(data), id) : null;
+      return e?.type === 'task' ? e : null;
+    };
+    return pick(selectedId) ?? pick(lastAdded) ?? tasks.at(-1) ?? carried.at(-1) ?? null;
   };
 
   return (
@@ -150,15 +158,42 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
         nestCandidate={nestCandidate}
       />
 
+      {carried.length > 0 && (
+        <section className="day-section">
+          <h2 className="section-title">{t('sections.carried', { count: carried.length })}</h2>
+          <TaskList tasks={carried} ctx={ctx} />
+        </section>
+      )}
+
       <section className="day-section">
         <h2 className="section-title">
           {isToday
             ? t('sections.today', { count: tasks.length, done })
             : t('sections.tasks', { count: tasks.length, done })}
         </h2>
-        {data && tasks.length === 0 && <p className="empty">{t('empty.today')}</p>}
+        {data && tasks.length + carried.length + departed.length === 0 && (
+          <p className="empty">{t('empty.today')}</p>
+        )}
         {tasks.length > 0 && <TaskList tasks={tasks} ctx={ctx} />}
-        {tasks.length > 0 && <p className="swipe-hint only-narrow">{t('task.swipeHint')}</p>}
+        {departed.length > 0 && (
+          <div className="departed">
+            <h3 className="visually-hidden">{t('sections.departed')}</h3>
+            <TaskList tasks={departed} ctx={ctx} />
+          </div>
+        )}
+        {tasks.length + carried.length > 0 && (
+          <p className="swipe-hint only-narrow">{t('task.swipeHint')}</p>
+        )}
+        {isToday && upcomingCount > 0 && (
+          <button
+            type="button"
+            className="upcoming-link"
+            onClick={() => navigate({ view: 'upcoming', entry: null })}
+          >
+            <CalendarRange size={16} aria-hidden="true" />
+            {t('upcoming.link', { count: upcomingCount })}
+          </button>
+        )}
       </section>
 
       <section className="day-section">

@@ -45,9 +45,12 @@
   },
   "sections": {
     "carried": "Carried over · {{count}}",
-    "today": "Today · {{count}} tasks · {{done}} done",
-    "tasks": "Tasks · {{count}} · {{done}} done",
-    "notesLog": "Notes and log"
+    "notesLog": "Notes and log",
+    "departed": "Moved to another day",
+    "today_one": "Today · {{count}} task · {{done}} done",
+    "today_other": "Today · {{count}} tasks · {{done}} done",
+    "tasks_one": "Tasks · {{count}} · {{done}} done",
+    "tasks_other": "Tasks · {{count}} · {{done}} done"
   },
   "empty": {
     "today": "Nothing here yet. Type in the box above and press Enter.",
@@ -88,7 +91,15 @@
     "swipeHint": "Swipe left to move a task, right to finish it",
     "tomorrow": "Tomorrow",
     "pickDay": "Pick day",
-    "reorder": "Drag to reorder"
+    "reorder": "Drag to reorder",
+    "followUp": "Follow-up",
+    "carriedFrom_one": "from {{day}} · {{count}} day",
+    "carriedFrom_other": "from {{day}} · {{count}} days",
+    "departed": {
+      "carried": "carried → {{day}}",
+      "rescheduled": "moved → {{day}}",
+      "planned": "planned for {{day}}"
+    }
   },
   "detail": {
     "close": "Close",
@@ -120,6 +131,22 @@
     "rescheduled": "Moved to {{to}}",
     "edited": "Edited",
     "note_added": "Note added",
-    "followed_up": "Followed up"
+    "followed_up": "Followed up",
+    "carriedTimes_one": "Carried over",
+    "carriedTimes_other": "Carried over {{count}}×"
+  },
+  "upcoming": {
+    "title": "Upcoming",
+    "subtitle": "Planned for the next 30 days",
+    "empty": "Nothing planned for the next 30 days. Add a task with >date to plan it.",
+    "link_one": "Upcoming · {{count}} task in the next 30 days",
+    "link_other": "Upcoming · {{count}} tasks in the next 30 days"
+  },
+  "followUp": {
+    "title": "Follow-up",
+    "followsUp": "Follows up on",
+    "create": "Follow up",
+    "text": "Follow-up task",
+    "submit": "Create for {{day}}"
   }
 }

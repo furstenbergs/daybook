@@ -8,7 +8,7 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
 2. **Nightly backup.** The hourly cron does a once-a-day dump (around 02:00 UTC) of every table except the FTS index (rebuildable) to gzipped JSON in R2 bucket `daybook-backups`. Retention is an R2 lifecycle rule (expire after 30 days), not code. If the dump exceeds the free-plan CPU limit, it moves to a scheduled GitHub Action. D1 Time Travel (7 days on free) is the second safety net.
 3. **`ACCESS_AUD` and `ACCESS_TEAM_DOMAIN` are plain `vars` in `wrangler.jsonc`, not secrets.** They are not sensitive, and dashboard-only vars would be removed by `wrangler deploy`. The MVP needs no runtime secrets; `INTEGRATIONS_KEY` arrives with v2.
 4. **Default spaces: Work (blue) and Personal (green).** Configurable through the `DEFAULT_SPACES` var (`"Name:colour,Name:colour"`). Seeded once, when a user is first created.
-5. **Tasks saved into the past carry over immediately.** When a task is saved or reopened with `planned_day` before today and status open/doing, it is carried to today right away, with a `carried` event. This avoids waiting for the next daily rollover. Done tasks stay put, so back-filling "what I did yesterday" still works.
+5. **Tasks saved into the past carry over immediately.** When a task is saved or reopened with `planned_day` before today and status open/doing, it is carried to today right away, with a `carried` event. This avoids waiting for the next daily rollover. Back-filling works through the "done on a past page" rule in the M3 notes: tick the task on that day's page.
 6. **Keyboard.** Alt+←/→ changes day only when the input is empty or not focused (it would otherwise steal macOS word-jumping). In the input, Tab nests the new line under the task shown in a visible "↳ under: …" chip (the selected task, else the last one added); Shift+Tab removes it. Tab on an empty input moves focus as usual.
 7. **Search.** The last search term is automatically prefix-matched ("rd" finds "rds"). Diacritic folding (ü→u, so "Muller" finds "Müller") is enough for the MVP; "Mueller" → "Müller" is out of scope.
 8. **Node runnability.** The code stays portable (Hono app in `src/worker/app.ts`, Worker specifics in `src/worker/index.ts` and the D1 driver setup), but there is no Node entrypoint in the MVP.
@@ -57,3 +57,17 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
   - `tests/e2e/race.desktop.spec.ts` simulates that timing.
 - **E2E:** Playwright (`pnpm test:e2e`) runs against the installed Chrome (no browser download) with a separate local D1 (`.wrangler/e2e`) and user `e2e@example.com`. It also runs in CI.
 - **Biome:** `useMathMinMax` is off because its auto-fix turned an ISO date string comparison into `Math.min`. `noDescendingSpecificity` is off as CSS noise.
+
+## M3 implementation notes
+
+- **Rollover** (`src/worker/repo/rollover.ts`): one function, run lazily by the user middleware on the first request of a new local day and by the hourly cron (`0 * * * *`, UTC) for every user whose local date changed.
+  - It carries open/doing top-level tasks planned before today in spaces where the user is owner or editor; sub-tasks follow their parent.
+  - It writes one `carried` event per task per run. Several missed days become a single step (3 Dec → 8 Dec).
+  - Safe if two runs overlap: the event insert and the update only touch tasks still on their old day, and a D1 batch is one transaction. The batch uses raw D1 statements (`db.$client`), because Drizzle's raw SQL can't join a batch.
+  - Tested with a simulated clock: Zurich vs New York and Los Angeles, the March and October DST changes (including the 25-hour day), races, and viewer-only spaces.
+- **Day view:** `carried` (open tasks carried into this day) is separate from `tasks` (planned for this day). Past days also get `departed`: tasks written or planned there that have moved on. Each is marked "carried → day", "moved → day" (rescheduled) or "planned for day" (written there for a later day). Those markers only appear on past days, never on today.
+- **Done on a past page:** ticking a task done or dropping it while viewing an earlier day moves it back to that day ("done that day"), with a `rescheduled` event. The page sends this as `onDay` on `PATCH /api/entries/:id`. It's ignored for days before the task existed and for ticks on today's page.
+- **Upcoming:** `GET /api/upcoming?days=30` returns top-level tasks after today, any status. It's a page at `/upcoming`, linked from the sidebar and from under today's tasks on phone and desktop.
+- **Follow-ups:** `POST /api/entries/:id/follow-up { plannedDay, body? }` works from a task or note (not a log). It creates a task in the same space with `follows_up_id` and writes `followed_up` on the original. The detail panel shows both directions, limited to entries the user can see.
+- **History:** consecutive carry-overs collapse into one line, e.g. "Carried over 4× · 4, 5, 6, 7 Dec".
+- **E2E:** the Playwright dev server runs with `--bypass-lock`, so tests work while your own `pnpm dev` is running. Separate port and database.

@@ -5,11 +5,13 @@ import type {
   DayDto,
   EntryDetailDto,
   EntryDto,
+  FollowUp,
   Me,
   MoveEntry,
   PatchEntry,
   PatchMe,
   SpaceDto,
+  UpcomingDto,
 } from '../../shared/api';
 import { api } from './api';
 import { addChild, removeFromDay, reorderSiblings, updateInDay } from './tree';
@@ -49,6 +51,9 @@ export const useDay = (day: string) =>
     queryFn: () => api<DayDto>(`/days/${day}`),
     enabled: day !== '',
   });
+
+export const useUpcoming = () =>
+  useQuery({ queryKey: ['upcoming'], queryFn: () => api<UpcomingDto>('/upcoming?days=30') });
 
 export const useEntry = (id: string | null) =>
   useQuery({
@@ -91,6 +96,7 @@ function useEntryMutation<V>(
       if (qc.isMutating({ mutationKey: ENTRY_MUTATION }) > 1) return;
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['entry'] });
+      void qc.invalidateQueries({ queryKey: ['upcoming'] });
     },
   });
 }
@@ -121,6 +127,8 @@ export function useCreateEntry() {
         createdAt: now,
         updatedAt: now,
         doingSince: null,
+        carried: false,
+        departed: null,
         children: [],
       };
       if (input.parentId) return addChild(day, input.parentId, optimistic);
@@ -150,12 +158,13 @@ export function usePatchEntry() {
     (day, { id, patch }) => {
       // Rescheduled away from this day: drop it from the list.
       if (patch.plannedDay && patch.plannedDay !== day.day) {
-        const top = day.tasks.some((t) => t.id === id);
+        const top = [...day.carried, ...day.tasks].some((t) => t.id === id);
         if (top) return removeFromDay(day, id);
       }
+      const { onDay: _onDay, ...fields } = patch;
       return updateInDay(day, id, (e) => ({
         ...e,
-        ...patch,
+        ...fields,
         completedAt:
           patch.status === undefined
             ? e.completedAt
@@ -183,8 +192,18 @@ export function useMoveEntry() {
         ? day
         : {
             ...day,
+            carried: reorderSiblings(day.carried, id, afterIdForCache),
             tasks: reorderSiblings(day.tasks, id, afterIdForCache),
             notes: reorderSiblings(day.notes, id, afterIdForCache),
           },
+  );
+}
+
+/** Follow-up (SPEC T-12): a new linked task on a later day. */
+export function useFollowUp() {
+  return useEntryMutation(
+    ({ id, input }: { id: string; input: FollowUp }) =>
+      api<EntryDto>(`/entries/${id}/follow-up`, { method: 'POST', body: JSON.stringify(input) }),
+    (day) => day,
   );
 }

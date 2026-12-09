@@ -87,6 +87,11 @@ export const patchEntrySchema = z
     time: timeSchema.nullable(),
     important: z.boolean(),
     spaceId: ulidSchema,
+    /**
+     * The page the change was made on. Ticking done/dropped on a past day's
+     * page means "done that day": the task moves back to that day.
+     */
+    onDay: daySchema,
   })
   .partial()
   .strict();
@@ -122,14 +127,24 @@ export type EntryDto = {
   updatedAt: string;
   /** ISO time the task last went to "doing", if it is doing. */
   doingSince: string | null;
+  /** Day view only: carried into this day from an earlier one. */
+  carried: boolean;
+  /** Day view of a past day only: the task has since moved on to another day. */
+  departed: Departed | null;
   children: EntryDto[];
 };
+
+export type Departed = { kind: 'carried' | 'rescheduled' | 'planned'; to: string };
 
 export type DayDto = {
   day: string;
   today: string;
-  /** Top-level tasks planned for this day, with nested children. */
+  /** Open tasks carried into this day from earlier days. */
+  carried: EntryDto[];
+  /** Other top-level tasks planned for this day, with nested children. */
   tasks: EntryDto[];
+  /** Past days only: tasks that were on this day and have moved on since. */
+  departed: EntryDto[];
   /** Top-level notes and logs written on this day. */
   notes: EntryDto[];
   /** Top-level entries on this day per space id (ignores the space filter). */
@@ -156,10 +171,39 @@ export type EventDto = {
   at: string;
 };
 
+/** A linked entry (follow-up source or target), as far as the user can see it. */
+export type EntryLink = {
+  id: string;
+  type: EntryType;
+  body: string;
+  status: Status | null;
+  originDay: string;
+  plannedDay: string | null;
+};
+
 export type EntryDetailDto = {
   entry: EntryDto;
+  /** The entry this one follows up on. */
+  followsUp: EntryLink | null;
+  /** Follow-ups created from this entry. */
+  followUps: EntryLink[];
   events: EventDto[];
   role: Role;
   /** 1 = top level; sub-tasks are 2 and 3. */
   depth: number;
+};
+
+export const followUpSchema = z
+  .object({
+    /** Defaults to the original entry's text. */
+    body: bodySchema.optional(),
+    plannedDay: daySchema,
+  })
+  .strict();
+export type FollowUp = z.infer<typeof followUpSchema>;
+
+export type UpcomingDto = {
+  today: string;
+  /** Top-level tasks planned after today, by day then order. */
+  tasks: EntryDto[];
 };

@@ -6,6 +6,7 @@ import { dayRoutes } from './routes/days';
 import { entryRoutes } from './routes/entries';
 import { meRoutes } from './routes/me';
 import { spaceRoutes } from './routes/spaces';
+import { upcomingRoutes } from './routes/upcoming';
 
 // Runtime-agnostic Hono app. Worker specifics stay in ./index.ts.
 export const app = new Hono<AppEnv>().basePath('/api');
@@ -20,6 +21,7 @@ app.route('/me', meRoutes);
 app.route('/spaces', spaceRoutes);
 app.route('/days', dayRoutes);
 app.route('/entries', entryRoutes);
+app.route('/upcoming', upcomingRoutes);
 
 app.notFound((c) => errorResponse(c, notFound('No such endpoint')));
 app.onError((err, c) => errorResponse(c, err));

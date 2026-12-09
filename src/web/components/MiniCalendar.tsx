@@ -83,7 +83,9 @@ export function MiniCalendar({ day, today }: { day: Day; today: Day }) {
                           day: 'numeric',
                           month: 'long',
                         })}
-                        onClick={() => navigate({ day: d === today ? null : d, entry: null })}
+                        onClick={() =>
+                          navigate({ view: 'day', day: d === today ? null : d, entry: null })
+                        }
                       >
                         {Number(d.slice(8))}
                       </button>

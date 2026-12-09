@@ -4,6 +4,7 @@ import { addDays } from '../shared/date';
 import { DayPage, goToDay } from './components/DayPage';
 import { DetailPanel } from './components/DetailPanel';
 import { Sidebar } from './components/Sidebar';
+import { UpcomingPage } from './components/UpcomingPage';
 import { applyLocale } from './i18n';
 import { useDay, useMe, useSpaces } from './lib/queries';
 import { navigate, useRoute } from './lib/router';
@@ -30,7 +31,7 @@ export function App() {
   useEffect(() => {
     if (!today) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      if (route.view === 'day' && e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         const el = document.activeElement;
         const typing =
           (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value !== '';
@@ -43,7 +44,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [day, today, route.entry]);
+  }, [day, today, route.entry, route.view]);
 
   if (me.isPending) return <p className="app-status">{t('app.loading')}</p>;
   if (me.isError || !me.data) {
@@ -63,15 +64,25 @@ export function App() {
         spaces={spaceList}
         filter={route.spaces}
         counts={dayQuery.data?.counts ?? {}}
+        view={route.view}
       />
-      <DayPage
-        me={me.data}
-        day={day}
-        data={dayQuery.data}
-        spaces={spaceList}
-        filter={route.spaces}
-        selectedId={route.entry}
-      />
+      {route.view === 'upcoming' ? (
+        <UpcomingPage
+          me={me.data}
+          spaces={spaceList}
+          filter={route.spaces}
+          selectedId={route.entry}
+        />
+      ) : (
+        <DayPage
+          me={me.data}
+          day={day}
+          data={dayQuery.data}
+          spaces={spaceList}
+          filter={route.spaces}
+          selectedId={route.entry}
+        />
+      )}
       {route.entry && (
         <DetailPanel key={route.entry} id={route.entry} me={me.data} day={day} spaces={spaceList} />
       )}

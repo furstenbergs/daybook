@@ -6,12 +6,15 @@ import {
   type DayDto,
   type EntryDetailDto,
   type EntryDto,
+  type EntryLink,
   type EventDto,
+  type FollowUp,
   MAX_TASK_DEPTH,
   type MoveEntry,
   type PatchEntry,
+  type UpcomingDto,
 } from '../../shared/api';
-import { timeIn, todayIn } from '../../shared/date';
+import { addDays, timeIn, todayIn } from '../../shared/date';
 import { extractTags } from '../../shared/parse';
 import { entries, entryEvents, entryTags, tags, type User } from '../db/schema';
 import type { Db } from '../env';
@@ -45,6 +48,9 @@ type RawRow = {
   updated_at: string;
   doing_since: string | null;
   depth: number;
+  carried_in?: number;
+  departed_kind?: 'carried' | 'rescheduled' | 'planned' | null;
+  departed_to?: string | null;
 };
 
 function rawToDto(r: RawRow): EntryDto {
@@ -65,6 +71,9 @@ function rawToDto(r: RawRow): EntryDto {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     doingSince: r.doing_since,
+    carried: Boolean(r.carried_in),
+    departed:
+      r.departed_kind && r.departed_to ? { kind: r.departed_kind, to: r.departed_to } : null,
     children: [],
   };
 }
@@ -87,6 +96,8 @@ export function rowToDto(r: EntryRow): EntryDto {
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
     doingSince: null,
+    carried: false,
+    departed: null,
     children: [],
   };
 }
@@ -122,8 +133,11 @@ const DOING_SINCE = sql`CASE WHEN tree.status = 'doing' THEN (
   WHERE ev.entry_id = tree.id AND ev.kind = 'status' AND ev.to_value = 'doing'
 ) END AS doing_since`;
 
-/** Rows matching `rootWhere` (alias e) plus all their non-deleted descendants. */
-async function selectTrees(db: Db, rootWhere: SQL): Promise<RawRow[]> {
+/**
+ * Rows matching `rootWhere` (alias e) plus all their non-deleted descendants.
+ * `extra` adds computed columns over `tree`.
+ */
+async function selectTrees(db: Db, rootWhere: SQL, extra: SQL = sql``): Promise<RawRow[]> {
   return db.all<RawRow>(sql`
     WITH RECURSIVE tree AS (
       SELECT e.*, 0 AS depth FROM entries e WHERE e.deleted_at IS NULL AND ${rootWhere}
@@ -131,8 +145,15 @@ async function selectTrees(db: Db, rootWhere: SQL): Promise<RawRow[]> {
       SELECT c.*, tree.depth + 1 FROM entries c JOIN tree ON c.parent_id = tree.id
       WHERE c.deleted_at IS NULL AND tree.depth < 6
     )
-    SELECT tree.*, ${DOING_SINCE} FROM tree`);
+    SELECT tree.*, ${DOING_SINCE} ${extra} FROM tree`);
 }
+
+/** The first carried/rescheduled event that took a task away from `day`. */
+const leftDay = (day: string, col: 'kind' | 'to_value') => sql`(
+  SELECT ev.${sql.raw(col)} FROM entry_events ev
+  WHERE ev.entry_id = tree.id AND ev.kind IN ('carried', 'rescheduled') AND ev.from_value = ${day}
+  ORDER BY ev.at LIMIT 1
+)`;
 
 const memberSpaces = (userId: string) =>
   sql`e.space_id IN (SELECT space_id FROM space_members WHERE user_id = ${userId})`;
@@ -145,12 +166,30 @@ export async function getDay(
   day: string,
   spaceFilter: string[] | null,
 ): Promise<DayDto> {
+  const today = todayIn(user.timezone);
+  const isPast = day < today;
   const rows = await selectTrees(
     db,
     sql`e.parent_id IS NULL AND ${memberSpaces(user.id)} AND (
       (e.type = 'task' AND e.planned_day = ${day}) OR
-      (e.type IN ('note', 'log') AND e.origin_day = ${day})
+      (e.type IN ('note', 'log') AND e.origin_day = ${day}) OR
+      (${isPast ? 1 : 0} = 1 AND e.type = 'task' AND e.planned_day IS NOT ${day} AND (
+        e.origin_day = ${day} OR EXISTS (
+          SELECT 1 FROM entry_events ev WHERE ev.entry_id = e.id
+          AND ev.kind IN ('carried', 'rescheduled') AND ev.from_value = ${day}
+        )
+      ))
     )`,
+    sql`,
+    CASE WHEN tree.depth = 0 AND tree.type = 'task' AND tree.planned_day = ${day}
+      AND tree.origin_day < ${day} AND EXISTS (
+        SELECT 1 FROM entry_events ev
+        WHERE ev.entry_id = tree.id AND ev.kind = 'carried' AND ev.to_value = ${day}
+      ) THEN 1 ELSE 0 END AS carried_in,
+    CASE WHEN tree.depth = 0 AND tree.type = 'task' AND tree.planned_day IS NOT ${day}
+      THEN coalesce(${leftDay(day, 'kind')}, 'planned') END AS departed_kind,
+    CASE WHEN tree.depth = 0 AND tree.type = 'task' AND tree.planned_day IS NOT ${day}
+      THEN coalesce(${leftDay(day, 'to_value')}, tree.planned_day) END AS departed_to`,
   );
   const roots = buildTree(rows.map(rawToDto));
 
@@ -160,13 +199,15 @@ export async function getDay(
   const visible = spaceFilter?.length
     ? roots.filter((r) => spaceFilter.includes(r.spaceId))
     : roots;
+  const tasks = visible.filter((r) => r.type === 'task');
 
-  const tz = user.timezone;
-  const noteKey = (e: EntryDto) => e.time ?? timeIn(tz, new Date(e.createdAt));
+  const noteKey = (e: EntryDto) => e.time ?? timeIn(user.timezone, new Date(e.createdAt));
   return {
     day,
-    today: todayIn(tz),
-    tasks: visible.filter((r) => r.type === 'task').sort(compareTasks),
+    today,
+    carried: tasks.filter((t) => t.carried).sort(compareTasks),
+    tasks: tasks.filter((t) => !t.carried && !t.departed).sort(compareTasks),
+    departed: tasks.filter((t) => t.departed).sort(compareTasks),
     notes: visible
       .filter((r) => r.type !== 'task')
       .sort(
@@ -176,6 +217,21 @@ export async function getDay(
   };
 }
 
+// ---------- Upcoming ----------
+
+export async function getUpcoming(db: Db, user: User, days: number): Promise<UpcomingDto> {
+  const today = todayIn(user.timezone);
+  const rows = await selectTrees(
+    db,
+    sql`e.parent_id IS NULL AND e.type = 'task' AND ${memberSpaces(user.id)}
+      AND e.planned_day > ${today} AND e.planned_day <= ${addDays(today, days)}`,
+  );
+  const tasks = buildTree(rows.map(rawToDto)).sort(
+    (a, b) => (a.plannedDay ?? '').localeCompare(b.plannedDay ?? '') || compareTasks(a, b),
+  );
+  return { today, tasks };
+}
+
 // ---------- Detail ----------
 
 export async function getEntryDetail(db: Db, user: User, id: string): Promise<EntryDetailDto> {
@@ -183,13 +239,38 @@ export async function getEntryDetail(db: Db, user: User, id: string): Promise<En
   const rows = await selectTrees(db, sql`e.id = ${id}`);
   const [entry] = buildTree(rows.map(rawToDto));
   if (!entry) throw new AppError(404, 'not_found', 'Entry not found');
-  const [events, line] = await Promise.all([
+  const [events, line, links] = await Promise.all([
     db.select().from(entryEvents).where(eq(entryEvents.entryId, id)).orderBy(entryEvents.at),
     lineage(db, id),
+    db.all<{
+      id: string;
+      type: EntryLink['type'];
+      body: string;
+      status: EntryLink['status'];
+      origin_day: string;
+      planned_day: string | null;
+      follows_up_id: string | null;
+    }>(sql`
+      SELECT e.id, e.type, e.body, e.status, e.origin_day, e.planned_day, e.follows_up_id
+      FROM entries e
+      WHERE e.deleted_at IS NULL AND ${memberSpaces(user.id)}
+        AND (e.id = ${entry.followsUpId ?? ''} OR e.follows_up_id = ${id})
+      ORDER BY e.created_at`),
   ]);
+  const toLink = (l: (typeof links)[number]): EntryLink => ({
+    id: l.id,
+    type: l.type,
+    body: l.body,
+    status: l.status,
+    originDay: l.origin_day,
+    plannedDay: l.planned_day,
+  });
+  const source = links.find((l) => l.id === entry.followsUpId);
   return {
     entry,
     role,
+    followsUp: source ? toLink(source) : null,
+    followUps: links.filter((l) => l.follows_up_id === id).map(toLink),
     depth: line.length,
     events: events.map(
       (e): EventDto => ({
@@ -354,9 +435,32 @@ async function runBatch(db: Db, stmts: BatchItem[]) {
   if (first) await db.batch([first, ...rest]);
 }
 
+/**
+ * Carry-on-save (DECISIONS.md #5): an open/doing top-level task saved with a
+ * planned day before today moves to today at once, with a `carried` event,
+ * instead of waiting for tomorrow's rollover.
+ */
+function isOverdue(
+  e: Pick<EntryRow, 'type' | 'parentId' | 'status' | 'plannedDay'>,
+  today: string,
+): boolean {
+  return (
+    e.type === 'task' &&
+    !e.parentId &&
+    (e.status === 'open' || e.status === 'doing') &&
+    e.plannedDay !== null &&
+    e.plannedDay < today
+  );
+}
+
 // ---------- Create ----------
 
-export async function createEntry(db: Db, user: User, input: CreateEntry): Promise<EntryDto> {
+export async function createEntry(
+  db: Db,
+  user: User,
+  input: CreateEntry,
+  opts: { followsUpId?: string } = {},
+): Promise<EntryDto> {
   const today = todayIn(user.timezone);
   const now = new Date().toISOString();
   let spaceId = input.spaceId;
@@ -379,7 +483,10 @@ export async function createEntry(db: Db, user: User, input: CreateEntry): Promi
 
   const isTask = input.type === 'task';
   const topLevel = !parent;
-  const plannedDay = isTask && topLevel ? (input.plannedDay ?? input.day) : null;
+  const requestedDay = isTask && topLevel ? (input.plannedDay ?? input.day) : null;
+  // Written on a past page and still open: carried to today right away.
+  const carry = requestedDay !== null && requestedDay < today;
+  const plannedDay = carry ? today : requestedDay;
   // Tasks: written today at the latest. Top-level notes/logs belong to the page
   // they were written on. Notes on tasks carry the real date (SPEC T-4).
   const earlierDay = input.day < today ? input.day : today;
@@ -405,7 +512,7 @@ export async function createEntry(db: Db, user: User, input: CreateEntry): Promi
     time,
     position: await positionAtEnd(db, scope),
     important: isTask ? Boolean(input.important) : false,
-    followsUpId: null,
+    followsUpId: opts.followsUpId ?? null,
     remindAt: null,
     recurrence: null,
     completedAt: null,
@@ -416,9 +523,13 @@ export async function createEntry(db: Db, user: User, input: CreateEntry): Promi
 
   const stmts: BatchItem[] = [
     db.insert(entries).values(row),
-    event(db, user, row.id, 'created', null, plannedDay),
+    event(db, user, row.id, 'created', null, requestedDay),
     ...tagStatements(db, row.id, spaceId, row.body),
   ];
+  if (carry) stmts.push(event(db, user, row.id, 'carried', requestedDay, today));
+  if (opts.followsUpId) {
+    stmts.push(event(db, user, opts.followsUpId, 'followed_up', null, row.id));
+  }
   if (parent && input.type === 'note')
     stmts.push(event(db, user, parent.id, 'note_added', null, row.id));
 
@@ -472,6 +583,25 @@ export async function updateEntry(
     stmts.push(event(db, user, id, 'rescheduled', entry.plannedDay, patch.plannedDay));
   }
 
+  // Done/dropped on a past day's page = done that day (back-filling, or
+  // ticking off on yesterday's page what was carried to today).
+  const closing = set.status === 'done' || set.status === 'dropped';
+  const today = todayIn(user.timezone);
+  if (
+    closing &&
+    patch.onDay &&
+    patch.onDay < today &&
+    patch.plannedDay === undefined &&
+    isTask &&
+    !entry.parentId &&
+    entry.plannedDay !== patch.onDay &&
+    patch.onDay >= entry.originDay
+  ) {
+    set.plannedDay = patch.onDay;
+    set.position = await positionAtEnd(db, { topLevelTasksOn: patch.onDay, userId: user.id }, id);
+    stmts.push(event(db, user, id, 'rescheduled', entry.plannedDay, patch.onDay));
+  }
+
   if (patch.time !== undefined && patch.time !== entry.time) {
     if (entry.type !== 'log') throw badRequest('invalid_field', 'Only logs have a time');
     set.time = patch.time;
@@ -480,6 +610,13 @@ export async function updateEntry(
   if (patch.important !== undefined && patch.important !== entry.important) {
     if (!isTask) throw badRequest('invalid_field', 'Only tasks can be important');
     set.important = patch.important;
+  }
+
+  const after = { ...entry, ...set };
+  if (isOverdue(after, today)) {
+    set.plannedDay = today;
+    set.position = await positionAtEnd(db, { topLevelTasksOn: today, userId: user.id }, id);
+    stmts.push(event(db, user, id, 'carried', after.plannedDay, today));
   }
 
   let spaceStmts: BatchItem[] = [];
@@ -554,7 +691,45 @@ export async function moveEntry(
     }
   }
 
+  const stmts: BatchItem[] = [];
+  const today = todayIn(user.timezone);
+  const after = { ...entry, ...set };
+  if (isOverdue(after, today)) {
+    // Outdented from a task on an earlier day: lands on today.
+    stmts.push(event(db, user, id, 'carried', after.plannedDay, today));
+    set.plannedDay = today;
+    scope = { topLevelTasksOn: today, userId: user.id };
+  }
   set.position = await positionBetween(db, scope, id, input.afterId, input.beforeId);
-  await runBatch(db, [db.update(entries).set(set).where(eq(entries.id, id)), ...spaceStmts]);
+  await runBatch(db, [
+    db.update(entries).set(set).where(eq(entries.id, id)),
+    ...stmts,
+    ...spaceStmts,
+  ]);
   return getEntryDetail(db, user, id);
+}
+
+// ---------- Follow-up ----------
+
+/** New task on a later day linked to a task or note (SPEC T-12). */
+export async function createFollowUp(
+  db: Db,
+  user: User,
+  id: string,
+  input: FollowUp,
+): Promise<EntryDto> {
+  const { entry } = await requireEntryRole(db, user.id, id, 'editor');
+  if (entry.type === 'log') throw badRequest('invalid_field', 'Logs cannot be followed up');
+  return createEntry(
+    db,
+    user,
+    {
+      type: 'task',
+      spaceId: entry.spaceId,
+      body: input.body ?? entry.body,
+      day: todayIn(user.timezone),
+      plannedDay: input.plannedDay,
+    },
+    { followsUpId: entry.id },
+  );
 }

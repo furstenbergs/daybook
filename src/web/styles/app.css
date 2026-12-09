@@ -1105,3 +1105,88 @@ textarea.detail__title {
     bottom: calc(150px + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------- M3: carry-over, departed, upcoming, follow-ups ---------- */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.badge--carried {
+  background: var(--carried-bg);
+  color: var(--carried-text);
+}
+.badge--departed {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+.row__meta-icon {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.row.is-departed {
+  background: transparent;
+  border-style: dashed;
+}
+.row.is-departed > .row__main > .row__title {
+  color: var(--text-muted);
+}
+.departed {
+  margin-top: 10px;
+}
+.upcoming-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--touch);
+  margin-top: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+}
+.upcoming__day {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+.upcoming .day-nav .button {
+  padding-left: 8px;
+}
+.follow-link {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+.follow-link .link-button {
+  color: var(--accent);
+}
+.follow-form {
+  display: grid;
+  gap: 10px;
+}
+.button--primary {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--on-accent);
+}
+
+@media (max-width: 860px) {
+  .upcoming .day-nav {
+    position: static;
+    pointer-events: auto;
+  }
+  .upcoming .day-head {
+    margin: 12px 0 16px;
+    text-align: left;
+  }
+}

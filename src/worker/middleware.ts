@@ -1,9 +1,11 @@
 import { drizzle } from 'drizzle-orm/d1';
 import { createMiddleware } from 'hono/factory';
+import { todayIn } from '../shared/date';
 import { verifyAccessJwt } from './access-jwt';
 import * as schema from './db/schema';
 import type { AppEnv } from './env';
 import { unauthorized } from './errors';
+import { rolloverUser } from './repo/rollover';
 import { findOrCreateUser } from './repo/users';
 
 /**
@@ -40,6 +42,12 @@ export const loadUser = createMiddleware<AppEnv>(async (c, next) => {
     acceptLanguage: c.req.header('accept-language'),
     defaultSpaces: c.env.DEFAULT_SPACES,
   });
+  // Lazy carry-over on the first request of a new local day (SPEC §6).
+  const today = todayIn(user.timezone);
+  if (user.lastRolloverDay !== today) {
+    await rolloverUser(db, user);
+    user.lastRolloverDay = today;
+  }
   c.set('user', user);
   await next();
 });

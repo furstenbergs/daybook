@@ -20,14 +20,30 @@ export function findEntry(list: EntryDto[], id: string): EntryDto | null {
   return null;
 }
 
+/** Every top-level list of a day (carried, planned, departed tasks and notes). */
+export const allRoots = (day: DayDto) => [
+  ...day.carried,
+  ...day.tasks,
+  ...day.departed,
+  ...day.notes,
+];
+
+function mapDay(day: DayDto, f: (e: EntryDto) => EntryDto | null): DayDto {
+  return {
+    ...day,
+    carried: mapTree(day.carried, f),
+    tasks: mapTree(day.tasks, f),
+    departed: mapTree(day.departed, f),
+    notes: mapTree(day.notes, f),
+  };
+}
+
 export function updateInDay(day: DayDto, id: string, fn: (e: EntryDto) => EntryDto): DayDto {
-  const f = (e: EntryDto) => (e.id === id ? fn(e) : e);
-  return { ...day, tasks: mapTree(day.tasks, f), notes: mapTree(day.notes, f) };
+  return mapDay(day, (e) => (e.id === id ? fn(e) : e));
 }
 
 export function removeFromDay(day: DayDto, id: string): DayDto {
-  const f = (e: EntryDto) => (e.id === id ? null : e);
-  return { ...day, tasks: mapTree(day.tasks, f), notes: mapTree(day.notes, f) };
+  return mapDay(day, (e) => (e.id === id ? null : e));
 }
 
 export function addChild(day: DayDto, parentId: string, child: EntryDto): DayDto {

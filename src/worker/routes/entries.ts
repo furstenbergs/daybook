@@ -1,9 +1,21 @@
 import { Hono } from 'hono';
-import { createEntrySchema, moveEntrySchema, patchEntrySchema } from '../../shared/api';
+import {
+  createEntrySchema,
+  followUpSchema,
+  moveEntrySchema,
+  patchEntrySchema,
+} from '../../shared/api';
 import { isValidDay } from '../../shared/date';
 import type { AppEnv } from '../env';
 import { AppError, parse, readJson } from '../errors';
-import { createEntry, deleteEntry, getEntryDetail, moveEntry, updateEntry } from '../repo/entries';
+import {
+  createEntry,
+  createFollowUp,
+  deleteEntry,
+  getEntryDetail,
+  moveEntry,
+  updateEntry,
+} from '../repo/entries';
 
 const checkDays = (...days: (string | null | undefined)[]) => {
   for (const d of days) {
@@ -22,12 +34,18 @@ export const entryRoutes = new Hono<AppEnv>()
   )
   .patch('/:id', async (c) => {
     const patch = parse(patchEntrySchema, await readJson(c));
-    checkDays(patch.plannedDay);
+    checkDays(patch.plannedDay, patch.onDay);
     return c.json(await updateEntry(c.get('db'), c.get('user'), c.req.param('id'), patch));
   })
   .delete('/:id', async (c) => {
     await deleteEntry(c.get('db'), c.get('user'), c.req.param('id'));
     return c.body(null, 204);
+  })
+  .post('/:id/follow-up', async (c) => {
+    const input = parse(followUpSchema, await readJson(c));
+    checkDays(input.plannedDay);
+    const created = await createFollowUp(c.get('db'), c.get('user'), c.req.param('id'), input);
+    return c.json(created, 201);
   })
   .post('/:id/move', async (c) => {
     const input = parse(moveEntrySchema, await readJson(c));
