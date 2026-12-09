@@ -20,6 +20,7 @@ import { entries, entryEvents, entryTags, tags, type User } from '../db/schema';
 import type { Db } from '../env';
 import { AppError } from '../errors';
 import { type EntryRow, requireEntryRole, requireSpaceRole } from './access';
+import { ftsDelete, ftsInsert, ftsUpdate } from './fts';
 
 // All entry reads/writes. Every function takes the signed-in user and goes
 // through requireSpaceRole/requireEntryRole or a space_members join.
@@ -525,6 +526,7 @@ export async function createEntry(
     db.insert(entries).values(row),
     event(db, user, row.id, 'created', null, requestedDay),
     ...tagStatements(db, row.id, spaceId, row.body),
+    ...ftsInsert(db, row.id, row.body),
   ];
   if (carry) stmts.push(event(db, user, row.id, 'carried', requestedDay, today));
   if (opts.followsUpId) {
@@ -632,6 +634,7 @@ export async function updateEntry(
     // Space moves re-tag the whole subtree; otherwise re-tag on body change.
     if (spaceStmts.length) stmts.push(...spaceStmts);
     else if (set.body) stmts.push(...tagStatements(db, id, entry.spaceId, set.body));
+    if (set.body) stmts.push(...ftsUpdate(db, id, set.body));
     await runBatch(db, stmts);
   }
   return getEntryDetail(db, user, id);
@@ -642,10 +645,13 @@ export async function updateEntry(
 export async function deleteEntry(db: Db, user: User, id: string): Promise<void> {
   await requireEntryRole(db, user.id, id, 'editor');
   const ids = (await subtreeIds(db, id)).map((n) => n.id);
-  await db
-    .update(entries)
-    .set({ deletedAt: new Date().toISOString() })
-    .where(and(inArray(entries.id, ids), isNull(entries.deletedAt)));
+  await runBatch(db, [
+    db
+      .update(entries)
+      .set({ deletedAt: new Date().toISOString() })
+      .where(and(inArray(entries.id, ids), isNull(entries.deletedAt))),
+    ...ftsDelete(db, ids),
+  ]);
 }
 
 // ---------- Move / reorder / reparent ----------

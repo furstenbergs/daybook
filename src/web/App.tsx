@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { addDays } from '../shared/date';
 import { DayPage, goToDay } from './components/DayPage';
 import { DetailPanel } from './components/DetailPanel';
+import { FOCUS_SEARCH, SearchPage } from './components/SearchPage';
 import { Sidebar } from './components/Sidebar';
 import { UpcomingPage } from './components/UpcomingPage';
 import { applyLocale } from './i18n';
 import { useDay, useMe, useSpaces } from './lib/queries';
-import { navigate, useRoute } from './lib/router';
+import { emptySearch, navigate, useRoute } from './lib/router';
 import { useTheme } from './lib/theme';
 import { useToast } from './lib/toast';
 
@@ -26,11 +27,52 @@ export function App() {
     if (me.data) applyLocale(me.data.locale);
   }, [me.data]);
 
-  // Keyboard (SPEC §6): Alt+←/→ change day, Esc closes the panel.
-  // Enter/Tab live in the input bar; Cmd/Ctrl+K arrives with search (M4).
+  // Clicks inside rendered Markdown: #tag links open a tag search; code
+  // blocks' copy buttons copy their code. Handled once here, not per entry.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = e.target as HTMLElement;
+      const tag = el.closest<HTMLElement>('a[data-tag]');
+      if (tag && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        navigate({
+          view: 'search',
+          entry: null,
+          search: { ...emptySearch, tags: [tag.dataset.tag as string] },
+        });
+        return;
+      }
+      const copy = el.closest<HTMLButtonElement>('button[data-copy]');
+      if (copy) {
+        e.preventDefault();
+        e.stopPropagation();
+        const code = copy.parentElement?.querySelector('code')?.textContent ?? '';
+        void navigator.clipboard?.writeText(code).then(() => {
+          const label = copy.textContent;
+          copy.textContent = t('code.copied');
+          setTimeout(() => {
+            copy.textContent = label;
+          }, 1500);
+        });
+      }
+    };
+    // Capture phase: before row click handlers open the detail panel.
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [t]);
+
+  // Keyboard (SPEC §6): Cmd/Ctrl+K search, Alt+←/→ change day, Esc closes the
+  // panel. Enter and Tab/Shift+Tab live in the input bar.
   useEffect(() => {
     if (!today) return;
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (route.view === 'search') window.dispatchEvent(new Event(FOCUS_SEARCH));
+        else navigate({ view: 'search', entry: null, search: emptySearch });
+        return;
+      }
       if (route.view === 'day' && e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
         const el = document.activeElement;
         const typing =
@@ -66,7 +108,9 @@ export function App() {
         counts={dayQuery.data?.counts ?? {}}
         view={route.view}
       />
-      {route.view === 'upcoming' ? (
+      {route.view === 'search' ? (
+        <SearchPage me={me.data} spaces={spaceList} filter={route.spaces} search={route.search} />
+      ) : route.view === 'upcoming' ? (
         <UpcomingPage
           me={me.data}
           spaces={spaceList}

@@ -5,6 +5,7 @@ import { auth, loadUser } from './middleware';
 import { dayRoutes } from './routes/days';
 import { entryRoutes } from './routes/entries';
 import { meRoutes } from './routes/me';
+import { searchRoutes, tagRoutes } from './routes/search';
 import { spaceRoutes } from './routes/spaces';
 import { upcomingRoutes } from './routes/upcoming';
 
@@ -22,6 +23,8 @@ app.route('/spaces', spaceRoutes);
 app.route('/days', dayRoutes);
 app.route('/entries', entryRoutes);
 app.route('/upcoming', upcomingRoutes);
+app.route('/search', searchRoutes);
+app.route('/tags', tagRoutes);
 
 app.notFound((c) => errorResponse(c, notFound('No such endpoint')));
 app.onError((err, c) => errorResponse(c, err));

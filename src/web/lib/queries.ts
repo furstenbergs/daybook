@@ -10,7 +10,9 @@ import type {
   MoveEntry,
   PatchEntry,
   PatchMe,
+  SearchDto,
   SpaceDto,
+  TagDto,
   UpcomingDto,
 } from '../../shared/api';
 import { api } from './api';
@@ -50,6 +52,18 @@ export const useDay = (day: string) =>
     queryKey: dayKey(day),
     queryFn: () => api<DayDto>(`/days/${day}`),
     enabled: day !== '',
+  });
+
+export const useTags = () =>
+  useQuery({ queryKey: ['tags'], queryFn: () => api<TagDto[]>('/tags') });
+
+/** Search; params as in GET /api/search. Keeps showing old results while typing. */
+export const useSearch = (params: URLSearchParams, enabled: boolean) =>
+  useQuery({
+    queryKey: ['search', params.toString()],
+    queryFn: () => api<SearchDto>(`/search?${params}`),
+    enabled,
+    placeholderData: (prev) => prev,
   });
 
 export const useUpcoming = () =>
@@ -97,6 +111,8 @@ function useEntryMutation<V>(
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['entry'] });
       void qc.invalidateQueries({ queryKey: ['upcoming'] });
+      void qc.invalidateQueries({ queryKey: ['search'] });
+      void qc.invalidateQueries({ queryKey: ['tags'] });
     },
   });
 }

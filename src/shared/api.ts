@@ -207,3 +207,53 @@ export type UpcomingDto = {
   /** Top-level tasks planned after today, by day then order. */
   tasks: EntryDto[];
 };
+
+// ---------- Search and tags ----------
+
+const csv = (item: z.ZodType<string>) =>
+  z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      const parts = (v ?? '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      for (const p of parts) {
+        const r = item.safeParse(p);
+        if (!r.success) {
+          ctx.addIssue({ code: 'custom', message: `Invalid value ${p}` });
+          return z.NEVER;
+        }
+      }
+      return parts;
+    });
+
+export const searchQuerySchema = z.object({
+  q: z.string().max(200).default(''),
+  spaces: csv(ulidSchema),
+  tags: csv(z.string().regex(/^[\p{L}\p{N}_-]+$/u)),
+  type: z.enum(ENTRY_TYPES).optional(),
+  status: z.enum(STATUSES).optional(),
+  from: daySchema.optional(),
+  to: daySchema.optional(),
+});
+export type SearchQuery = z.input<typeof searchQuerySchema>;
+
+export type SearchResult = {
+  id: string;
+  type: EntryType;
+  status: Status | null;
+  spaceId: string;
+  /** The day page the entry belongs to (open it there). */
+  day: string;
+  /** Body excerpt; matches wrapped in \u0002…\u0003 (see shared/search.ts). */
+  snippet: string;
+  /** For sub-tasks and notes on tasks: the parent's text, for context. */
+  parentBody: string | null;
+  time: string | null;
+};
+
+export type SearchDto = { results: SearchResult[]; hasMore: boolean };
+
+export type TagDto = { name: string; count: number };

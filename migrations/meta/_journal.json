@@ -15,6 +15,13 @@
       "when": 1796801970155,
       "tag": "0001_fts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796812537971,
+      "tag": "0002_fts_backfill",
+      "breakpoints": true
     }
   ]
 }

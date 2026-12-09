@@ -148,5 +148,21 @@
     "create": "Follow up",
     "text": "Follow-up task",
     "submit": "Create for {{day}}"
+  },
+  "code": {
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search everything…",
+    "allTypes": "All",
+    "anyStatus": "Any status",
+    "from": "From",
+    "to": "To",
+    "tip": "Type words to search all tasks, notes and logs. #tag filters by tag; umlauts are optional (Muller finds Müller).",
+    "none": "Nothing found. Try fewer words or other filters.",
+    "on": "on: {{parent}}",
+    "more": "Showing the first 100 results. Add words or filters to narrow it down."
   }
 }

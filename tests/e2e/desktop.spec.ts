@@ -48,7 +48,10 @@ test('plan a day, tick, nest, note, log', async ({ page }) => {
   await expect(row(page, 'Review billing PR')).toHaveClass(/is-done/);
 
   // Open the detail panel, then Tab-nest a sub-task under the selected task.
-  await row(page, 'Renew Vodacom').click();
+  // Click the title text, not the middle: #vodacom in the row is a tag link.
+  await row(page, 'Renew Vodacom')
+    .locator('.row__title')
+    .click({ position: { x: 20, y: 8 } });
   const panel = page.locator('aside.detail');
   await expect(panel.locator('.detail__kind')).toHaveText('Work · Task');
   await input(page).fill('Generate CSR');

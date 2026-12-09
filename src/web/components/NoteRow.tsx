@@ -18,6 +18,7 @@ export function NoteRow({
     // biome-ignore lint/a11y/noStaticElementInteractions: pointer shortcut; keyboard users use the details button
     // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard users use the details button
     <div
+      data-entry-id={entry.id}
       className={`row row--note ${selected ? 'is-selected' : ''}`}
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest('a, button')) open();

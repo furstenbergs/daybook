@@ -49,7 +49,7 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
 - **Accessibility:**
   - Checkboxes are native, with indeterminate meaning "doing".
   - Rows open on click or tap. Keyboard users get a "details" button that appears on focus, because rows contain links and can't be `<button>`s.
-- **Markdown:** `markdown-it` with raw HTML off and target/rel set on links. `#tags` render as styled spans; they become search links in M4. Syntax highlighting and the copy button for code blocks arrive with M4.
+- **Markdown:** `markdown-it` with raw HTML off and target/rel set on links. Since M4, `#tags` are links to a tag search, and code blocks have highlighting and a copy button (see the M4 notes).
 - **Saving:**
   - Entry writes are optimistic and share one mutation key.
   - Each write cancels any running day refresh. Only the last write to finish refreshes, so a refresh can't land while other writes are still being saved. CI showed that one could otherwise wipe their optimistic rows.
@@ -71,3 +71,31 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
 - **Follow-ups:** `POST /api/entries/:id/follow-up { plannedDay, body? }` works from a task or note (not a log). It creates a task in the same space with `follows_up_id` and writes `followed_up` on the original. The detail panel shows both directions, limited to entries the user can see.
 - **History:** consecutive carry-overs collapse into one line, e.g. "Carried over 4× · 4, 5, 6, 7 Dec".
 - **E2E:** the Playwright dev server runs with `--bypass-lock`, so tests work while your own `pnpm dev` is running. Separate port and database.
+
+## M4 implementation notes
+
+- **Search index:** the repository layer keeps `entries_fts` in sync, in the same D1 batch as the write.
+  - Create inserts the map row and the FTS row; a body edit updates it; a delete removes the whole subtree.
+  - The virtual table is declared for Drizzle in `src/worker/db/fts.ts`, outside `schema.ts`, so drizzle-kit never tries to create it.
+  - Migration `0002_fts_backfill.sql` indexes entries written before M4.
+- **Query building** (`src/shared/search.ts`):
+  - Every word is quoted, so FTS5 operators (`AND`, `OR`, `NOT`, `NEAR`, `-`, `*`, `:`) are plain text and user input can't break the query.
+  - The last word is prefix-matched, so "snap rds" needs the whole word "snap".
+  - `#word` in the search box becomes a tag filter.
+  - Folding (Müller ↔ Muller, Übergabe ↔ ubergabe) comes from the tokenizer. "ß" vs "ss" and "ue" vs "ü" are not folded.
+- **Search API:** `GET /api/search?q&spaces&tags&type&status&from&to` returns up to 100 results plus `hasMore`.
+  - Each result has its day page: a top-level task's planned day, otherwise the day it was written.
+  - Results are newest day first; within a day, best match first.
+  - Snippets mark matches with control characters (\u0002/\u0003); the page turns those into `<mark>` with React, so nothing is injected as HTML.
+  - Notes on tasks include their parent's text for context.
+  - Tag filters require all the given tags.
+- **Tags:** `GET /api/tags` returns the tags in use with counts, most used first. The sidebar shows the top 15.
+  - Tag links are real `<a href="/search?tags=x">` elements, handled by one capture-phase click listener, so a tag inside a row opens a tag search instead of the detail panel.
+- **Search page:** at `/search`, with the query and filters in the URL. Typing updates the URL after 200 ms and replaces the history entry, so Back leaves search.
+  - Opening a result goes to its day with the entry selected, the panel open, and the row scrolled into view.
+  - ⌘K/Ctrl+K opens search from anywhere and focuses the box if already there. That's the fifth and last keyboard shortcut.
+  - Phone: a search chip at the start of the space-filter row.
+- **Code blocks:** highlight.js core with 15 languages (bash, yaml, json, ts/js, python, sql, go, dockerfile, diff, ini, powershell, xml, css, plaintext). `hcl`/`tf`/`toml` use the `ini` highlighter.
+  - Colours are theme tokens (`--code-*`) checked for contrast in both themes.
+  - The copy button uses the Clipboard API and briefly shows "Copied".
+- **Bundle:** the main JS is about 207 kB gzipped after highlight.js. Slimming (lazy-loading the highlighter and Markdown) is planned for M5's PWA work.

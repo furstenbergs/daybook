@@ -24,6 +24,14 @@
   --space-teal: #0f7377;
   --space-red: #b23a3a;
   --space-grey: #6b6a63;
+
+  /* Code highlighting (contrast ≥ 4.5:1 on --surface-muted) */
+  --code-keyword: #8a2f8f;
+  --code-string: #2a6b2f;
+  --code-number: #9a4a00;
+  --code-comment: #5f5e58;
+  --code-title: #1f4f99;
+  --code-attr: #8a5a00;
 }
 
 :root[data-theme="dark"] {
@@ -50,6 +58,13 @@
   --space-teal: #5cc4c4;
   --space-red: #f08a8a;
   --space-grey: #b0aea6;
+
+  --code-keyword: #e0a3f0;
+  --code-string: #9fd8a0;
+  --code-number: #f5b97a;
+  --code-comment: #a8a69e;
+  --code-title: #93b9f5;
+  --code-attr: #e8cc8a;
 }
 
 :root {

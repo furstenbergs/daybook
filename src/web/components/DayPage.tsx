@@ -1,9 +1,10 @@
-import { CalendarRange, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarRange, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
 import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
 import { useMoveEntry, useUpcoming } from '../lib/queries';
-import { navigate } from '../lib/router';
+import { emptySearch, navigate } from '../lib/router';
 import { allRoots, findEntry } from '../lib/tree';
 import { InputBar } from './InputBar';
 import { NoteRow } from './NoteRow';
@@ -55,6 +56,15 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
       });
     },
   };
+
+  // Opened from search (or a link): bring the entry into view.
+  useEffect(() => {
+    if (!selectedId || !data) return;
+    const el = document.querySelector(
+      `[data-sort-id="${selectedId}"], [data-entry-id="${selectedId}"]`,
+    );
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [selectedId, data]);
 
   const nestCandidate = (lastAdded: string | null) => {
     const pick = (id: string | null) => {
@@ -119,6 +129,14 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
       <div className="snapshot-strip" />
 
       <div className="space-filter only-narrow">
+        <button
+          type="button"
+          className="chip"
+          aria-label={t('search.title')}
+          onClick={() => navigate({ view: 'search', entry: null, search: emptySearch })}
+        >
+          <Search size={16} aria-hidden="true" />
+        </button>
         <button
           type="button"
           className={filter.length === 0 ? 'chip is-selected' : 'chip'}

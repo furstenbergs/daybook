@@ -2,8 +2,8 @@ import { CalendarRange, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { LOCALES, type Locale, type Me, type SpaceDto, THEMES, type Theme } from '../../shared/api';
 import type { Day } from '../../shared/date';
-import { usePatchMe, useUpcoming } from '../lib/queries';
-import { navigate, type View } from '../lib/router';
+import { usePatchMe, useTags, useUpcoming } from '../lib/queries';
+import { emptySearch, navigate, type View } from '../lib/router';
 import { MiniCalendar } from './MiniCalendar';
 import { Segmented } from './Segmented';
 
@@ -20,6 +20,8 @@ export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
   const { t } = useTranslation();
   const patchMe = usePatchMe();
   const upcoming = useUpcoming();
+  const tags = useTags();
+  const topTags = (tags.data ?? []).slice(0, 15);
   const active = spaces.filter((s) => !s.archivedAt);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const toggle = (id: string) =>
@@ -77,10 +79,30 @@ export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
 
       <section>
         <h2 className="section-title">{t('sidebar.tags')}</h2>
-        <p className="muted small">{t('sidebar.noTags')}</p>
+        {topTags.length === 0 ? (
+          <p className="muted small">{t('sidebar.noTags')}</p>
+        ) : (
+          <ul className="tag-list">
+            {topTags.map((tag) => (
+              <li key={tag.name}>
+                <a
+                  className="tag"
+                  href={`/search?tags=${encodeURIComponent(tag.name)}`}
+                  data-tag={tag.name}
+                >
+                  #{tag.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <button type="button" className="search-button">
+      <button
+        type="button"
+        className={`search-button ${view === 'search' ? 'is-active' : ''}`}
+        onClick={() => navigate({ view: 'search', entry: null, search: emptySearch })}
+      >
         <Search size={16} aria-hidden="true" />
         <span>{t('sidebar.search')}</span>
         <kbd>⌘K</kbd>

@@ -148,5 +148,21 @@
     "create": "Nachverfolgen",
     "text": "Aufgabe zur Nachverfolgung",
     "submit": "Für {{day}} anlegen"
+  },
+  "code": {
+    "copy": "Kopieren",
+    "copied": "Kopiert"
+  },
+  "search": {
+    "title": "Suche",
+    "placeholder": "Alles durchsuchen…",
+    "allTypes": "Alle",
+    "anyStatus": "Jeder Status",
+    "from": "Von",
+    "to": "Bis",
+    "tip": "Wörter eingeben, um alle Aufgaben, Notizen und Logs zu durchsuchen. #tag filtert nach Tag; Umlaute sind optional (Muller findet Müller).",
+    "none": "Nichts gefunden. Weniger Wörter oder andere Filter versuchen.",
+    "on": "zu: {{parent}}",
+    "more": "Die ersten 100 Treffer. Weitere Wörter oder Filter grenzen die Suche ein."
   }
 }
