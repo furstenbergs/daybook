@@ -148,6 +148,7 @@ pnpm wrangler d1 execute DB --remote --file migrations/0002_fts_backfill.sql   #
 | --- | --- |
 | Every request returns `{"error":{"code":"unauthorized"}}` in production | `ACCESS_AUD` or `ACCESS_TEAM_DOMAIN` in `wrangler.jsonc` doesn't match the Access application. |
 | The deploy fails at "Apply D1 migrations" or "Deploy Worker" with an authentication error | The API token is missing a permission (see the table above), or the secret isn't in the `prod` environment. |
+| `Invalid format for Authorization header` (codes 6003/6111) | The secret isn't an API token value: often the Global API Key, or the token's ID instead of its secret. The secret is shown only once, when you create or "Roll" a token. |
 | `The given account is not valid or is not authorized` (code 7403) | The request went to an account the token can't use. The workflow takes the account from `wrangler.jsonc`; don't set `CLOUDFLARE_ACCOUNT_ID` in GitHub. Make sure the token is for the *Furstenberg Consulting* account. |
 | The smoke test fails: "answered without Cloudflare Access" | The Access application doesn't cover `daybook.furstenbergs.com`. Fix it immediately: the Worker still rejects requests without a valid token, but Access should be the first line. |
 | The iPhone app keeps asking to sign in | The Access session ran out; raise the session duration of the Access application. |
