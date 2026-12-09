@@ -98,3 +98,20 @@ export function formatDay(day: Day, uiLocale: string, options: Intl.DateTimeForm
     dayToUtcDate(day),
   );
 }
+
+const timeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Local wall-clock time "HH:MM" in `timeZone` at instant `at`. */
+export function timeIn(timeZone: string, at: Date = new Date()): string {
+  let f = timeFormatters.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    timeFormatters.set(timeZone, f);
+  }
+  return f.format(at);
+}

@@ -5,13 +5,16 @@ import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
 import './styles/tokens.css';
 import './styles/app.css';
-import './i18n';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import i18n from './i18n';
+import { showToast } from './lib/toast';
 
 const queryClient = new QueryClient({
+  // Optimistic updates roll back on error; tell the user.
+  mutationCache: new MutationCache({ onError: () => showToast(i18n.t('app.saveFailed')) }),
   defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true } },
 });
 

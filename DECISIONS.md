@@ -23,3 +23,33 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
 - **Date display:** UI `en` formats dates as `en-GB` ("Monday 7 December", as in the mockups); `de` uses `de-CH`.
 - **Space colours:** blue, orange, green, purple, teal, red, grey, each with a lighter dark-theme variant.
 - **Language switch:** a Language control under Appearance in the sidebar, so both languages can be checked before the M5 settings page exists.
+
+## M2 implementation notes
+
+- **Where entries belong:**
+  - A task's `origin_day` is the page it was written on, or today if the page is in the future. `planned_day` is the `>date` if given, else the page day.
+  - Top-level notes and logs belong to the page they were written on.
+  - Notes on tasks always carry the real date they were written (T-4).
+  - Sub-tasks have no `planned_day`; they live under their parent and follow it.
+- **Nesting:**
+  - Only tasks have children: sub-tasks and notes. Logs are always top level.
+  - Tasks nest at most 3 levels deep, checked on the server.
+  - Children always take their parent's space. Moving a task to another space moves its whole subtree and re-links the tags.
+- **Ordering:**
+  - Important tasks come first, then manual order (fractional `position`).
+  - Notes and logs are ordered by time; a note's time is its creation time in the user's time zone.
+- **Reorder and reparent:** `POST /api/entries/:id/move` takes `{ parentId, afterId?, beforeId? }` and the server picks the position.
+- **Client-side ULIDs:** entries are created with a client-generated id, so the optimistic row keeps its id. A duplicate id returns 409.
+- **Day data:** `GET /api/days/:day` always returns all spaces; the space filter is applied in the browser, so switching filters needs no refetch.
+- **Routing:** URL state is `/day/YYYY-MM-DD` (or `/` for today), `?e=<entry>` for the open panel and `?s=<space,…>` for the filter. It's a small router of our own, not a library.
+- **Gestures:**
+  - Drag to reorder: mouse drag on desktop, long-press then drag on touch.
+  - Swipe right marks a task done; swipe left reveals Tomorrow / Pick day.
+  - All built on pointer events, without a library.
+- **Accessibility:**
+  - Checkboxes are native, with indeterminate meaning "doing".
+  - Rows open on click or tap. Keyboard users get a "details" button that appears on focus, because rows contain links and can't be `<button>`s.
+- **Markdown:** `markdown-it` with raw HTML off and target/rel set on links. `#tags` render as styled spans; they become search links in M4. Syntax highlighting and the copy button for code blocks arrive with M4.
+- **Saving:** failed saves roll back the optimistic change and show a short message.
+- **E2E:** Playwright (`pnpm test:e2e`) runs against the installed Chrome (no browser download) with a separate local D1 (`.wrangler/e2e`) and user `e2e@example.com`. It also runs in CI.
+- **Biome:** `useMathMinMax` is off because its auto-fix turned an ISO date string comparison into `Math.min`. `noDescendingSpecificity` is off as CSS noise.

@@ -16,6 +16,7 @@
     "i18next": "^27.2.11",
     "jose": "^6.3.0",
     "lucide-react": "^1.89.0",
+    "markdown-it": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
@@ -26,6 +27,7 @@
     "@biomejs/biome": "^2.6.10",
     "@cloudflare/vite-plugin": "^1.72.1",
     "@cloudflare/vitest-plugin": "^1.10.4",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -48,6 +50,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply daybook --local",
-    "postinstall": "wrangler types --strict-vars=false"
+    "postinstall": "wrangler types --strict-vars=false",
+    "test:e2e": "playwright test"
   }
 }

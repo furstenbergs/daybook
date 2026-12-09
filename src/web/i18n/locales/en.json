@@ -2,24 +2,51 @@
   "app": {
     "name": "Daybook",
     "loading": "Loading…",
-    "error": "Something went wrong. Reload the page to try again."
+    "error": "Something went wrong. Reload the page to try again.",
+    "saveFailed": "Could not save. Your change was undone."
   },
-  "nav": { "previousDay": "Previous day", "nextDay": "Next day", "today": "Today" },
+  "nav": {
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "today": "Today",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dayNavigation": "Day navigation"
+  },
   "day": {
     "yearWeek": "{{year}} · Week {{week}}",
     "todayWeek": "Today · Week {{week}}",
-    "weekShort": "wk {{week}}"
+    "weekShort": "wk {{week}}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday"
   },
   "input": {
-    "type": { "task": "Task", "note": "Note", "log": "Log" },
-    "placeholder": { "task": "Add a task…", "note": "Add a note…", "log": "Add a log entry…" },
+    "type": {
+      "task": "Task",
+      "note": "Note",
+      "log": "Log"
+    },
+    "typeLabel": "Entry type",
+    "placeholder": {
+      "task": "Add a task…",
+      "note": "Add a note…",
+      "log": "Add a log entry…"
+    },
     "hint": "#tag  >fri",
     "add": "Add",
-    "space": "Space"
+    "space": "Space",
+    "under": "Under: {{task}}",
+    "removeUnder": "Stop nesting",
+    "plannedFor": "Planned: {{day}}",
+    "important": "Important",
+    "at": "At {{time}}",
+    "remove": "Remove {{what}}"
   },
   "sections": {
     "carried": "Carried over · {{count}}",
     "today": "Today · {{count}} tasks · {{done}} done",
+    "tasks": "Tasks · {{count}} · {{done}} done",
     "notesLog": "Notes and log"
   },
   "empty": {
@@ -35,6 +62,64 @@
     "appearance": "Appearance",
     "language": "Language"
   },
-  "theme": { "system": "System", "light": "Light", "dark": "Dark" },
-  "language": { "en": "English", "de": "Deutsch" }
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "language": {
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "status": {
+    "open": "Open",
+    "doing": "Doing",
+    "done": "Done",
+    "dropped": "Dropped"
+  },
+  "task": {
+    "markDone": "Mark “{{task}}” done",
+    "markOpen": "Reopen “{{task}}”",
+    "doingSince": "Doing · started {{time}}",
+    "subtasks": "{{done}} of {{total}} sub-tasks",
+    "notes_one": "{{count}} note",
+    "notes_other": "{{count}} notes",
+    "important": "Important",
+    "swipeHint": "Swipe left to move a task, right to finish it",
+    "tomorrow": "Tomorrow",
+    "pickDay": "Pick day",
+    "reorder": "Drag to reorder"
+  },
+  "detail": {
+    "close": "Close",
+    "status": "Status",
+    "planned": "Planned: {{day}}",
+    "plannedLabel": "Planned day",
+    "time": "Time",
+    "space": "Space",
+    "important": "Important",
+    "subtasks": "Sub-tasks",
+    "addSubtask": "Add a sub-task…",
+    "notes": "Notes",
+    "addNote": "Add a note…",
+    "history": "History",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete this and everything under it?",
+    "confirmDeleteYes": "Yes, delete",
+    "readOnly": "You can view but not edit this space.",
+    "maxDepth": "Sub-tasks nest up to 3 levels.",
+    "open": "Open details"
+  },
+  "event": {
+    "created": "Created",
+    "status": "{{to}}",
+    "carried": "Carried over",
+    "rescheduled": "Moved to {{to}}",
+    "edited": "Edited",
+    "note_added": "Note added",
+    "followed_up": "Followed up"
+  }
 }

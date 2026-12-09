@@ -46,3 +46,120 @@ export type SpaceDto = z.infer<typeof spaceSchema>;
 export type ApiError = {
   error: { code: string; message: string; details?: unknown };
 };
+
+// ---------- Entries ----------
+
+export const ENTRY_TYPES = ['task', 'note', 'log'] as const;
+export const STATUSES = ['open', 'doing', 'done', 'dropped'] as const;
+export type EntryType = (typeof ENTRY_TYPES)[number];
+export type Status = (typeof STATUSES)[number];
+
+/** Max depth of nested tasks: a task, its sub-task and a sub-sub-task (SPEC T-3). */
+export const MAX_TASK_DEPTH = 3;
+
+const ulidSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, 'Invalid id');
+const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid day');
+const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Invalid time');
+const bodySchema = z.string().trim().min(1).max(20_000);
+
+export const createEntrySchema = z
+  .object({
+    /** Client-generated ULID, so optimistic updates can use the final id. */
+    id: ulidSchema.optional(),
+    type: z.enum(ENTRY_TYPES),
+    spaceId: ulidSchema,
+    parentId: ulidSchema.nullish(),
+    body: bodySchema,
+    /** The day page the entry was written on. */
+    day: daySchema,
+    plannedDay: daySchema.nullish(),
+    time: timeSchema.nullish(),
+    important: z.boolean().optional(),
+  })
+  .strict();
+export type CreateEntry = z.infer<typeof createEntrySchema>;
+
+export const patchEntrySchema = z
+  .object({
+    body: bodySchema,
+    status: z.enum(STATUSES),
+    plannedDay: daySchema,
+    time: timeSchema.nullable(),
+    important: z.boolean(),
+    spaceId: ulidSchema,
+  })
+  .partial()
+  .strict();
+export type PatchEntry = z.infer<typeof patchEntrySchema>;
+
+export const moveEntrySchema = z
+  .object({
+    /** New parent; null = top level. */
+    parentId: ulidSchema.nullable(),
+    /** Place directly after this sibling (null/omitted = first if beforeId given, else last). */
+    afterId: ulidSchema.nullish(),
+    /** Place directly before this sibling. */
+    beforeId: ulidSchema.nullish(),
+  })
+  .strict();
+export type MoveEntry = z.infer<typeof moveEntrySchema>;
+
+export type EntryDto = {
+  id: string;
+  spaceId: string;
+  parentId: string | null;
+  type: EntryType;
+  body: string;
+  status: Status | null;
+  originDay: string;
+  plannedDay: string | null;
+  time: string | null;
+  position: string;
+  important: boolean;
+  followsUpId: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** ISO time the task last went to "doing", if it is doing. */
+  doingSince: string | null;
+  children: EntryDto[];
+};
+
+export type DayDto = {
+  day: string;
+  today: string;
+  /** Top-level tasks planned for this day, with nested children. */
+  tasks: EntryDto[];
+  /** Top-level notes and logs written on this day. */
+  notes: EntryDto[];
+  /** Top-level entries on this day per space id (ignores the space filter). */
+  counts: Record<string, number>;
+};
+
+export const EVENT_KINDS = [
+  'created',
+  'status',
+  'carried',
+  'rescheduled',
+  'edited',
+  'note_added',
+  'followed_up',
+] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+
+export type EventDto = {
+  id: string;
+  kind: EventKind;
+  fromValue: string | null;
+  toValue: string | null;
+  day: string;
+  at: string;
+};
+
+export type EntryDetailDto = {
+  entry: EntryDto;
+  events: EventDto[];
+  role: Role;
+  /** 1 = top level; sub-tasks are 2 and 3. */
+  depth: number;
+};

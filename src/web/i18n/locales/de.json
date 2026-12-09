@@ -2,16 +2,32 @@
   "app": {
     "name": "Daybook",
     "loading": "Wird geladen…",
-    "error": "Etwas ist schiefgelaufen. Lade die Seite neu, um es erneut zu versuchen."
+    "error": "Etwas ist schiefgelaufen. Lade die Seite neu, um es erneut zu versuchen.",
+    "saveFailed": "Speichern fehlgeschlagen. Die Änderung wurde rückgängig gemacht."
   },
-  "nav": { "previousDay": "Vorheriger Tag", "nextDay": "Nächster Tag", "today": "Heute" },
+  "nav": {
+    "previousDay": "Vorheriger Tag",
+    "nextDay": "Nächster Tag",
+    "today": "Heute",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "dayNavigation": "Tagesnavigation"
+  },
   "day": {
     "yearWeek": "{{year}} · KW {{week}}",
     "todayWeek": "Heute · KW {{week}}",
-    "weekShort": "KW {{week}}"
+    "weekShort": "KW {{week}}",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "yesterday": "Gestern"
   },
   "input": {
-    "type": { "task": "Aufgabe", "note": "Notiz", "log": "Log" },
+    "type": {
+      "task": "Aufgabe",
+      "note": "Notiz",
+      "log": "Log"
+    },
+    "typeLabel": "Art des Eintrags",
     "placeholder": {
       "task": "Aufgabe hinzufügen…",
       "note": "Notiz hinzufügen…",
@@ -19,11 +35,18 @@
     },
     "hint": "#tag  >fr",
     "add": "Hinzufügen",
-    "space": "Bereich"
+    "space": "Bereich",
+    "under": "Unter: {{task}}",
+    "removeUnder": "Nicht mehr einrücken",
+    "plannedFor": "Geplant: {{day}}",
+    "important": "Wichtig",
+    "at": "Um {{time}}",
+    "remove": "{{what}} entfernen"
   },
   "sections": {
     "carried": "Übertragen · {{count}}",
     "today": "Heute · {{count}} Aufgaben · {{done}} erledigt",
+    "tasks": "Aufgaben · {{count}} · {{done}} erledigt",
     "notesLog": "Notizen und Log"
   },
   "empty": {
@@ -39,6 +62,64 @@
     "appearance": "Darstellung",
     "language": "Sprache"
   },
-  "theme": { "system": "System", "light": "Hell", "dark": "Dunkel" },
-  "language": { "en": "English", "de": "Deutsch" }
+  "theme": {
+    "system": "System",
+    "light": "Hell",
+    "dark": "Dunkel"
+  },
+  "language": {
+    "en": "English",
+    "de": "Deutsch"
+  },
+  "status": {
+    "open": "Offen",
+    "doing": "In Arbeit",
+    "done": "Erledigt",
+    "dropped": "Verworfen"
+  },
+  "task": {
+    "markDone": "„{{task}}“ erledigen",
+    "markOpen": "„{{task}}“ wieder öffnen",
+    "doingSince": "In Arbeit · seit {{time}}",
+    "subtasks": "{{done}} von {{total}} Unteraufgaben",
+    "notes_one": "{{count}} Notiz",
+    "notes_other": "{{count}} Notizen",
+    "important": "Wichtig",
+    "swipeHint": "Nach links wischen zum Verschieben, nach rechts zum Erledigen",
+    "tomorrow": "Morgen",
+    "pickDay": "Tag wählen",
+    "reorder": "Ziehen zum Sortieren"
+  },
+  "detail": {
+    "close": "Schliessen",
+    "status": "Status",
+    "planned": "Geplant: {{day}}",
+    "plannedLabel": "Geplanter Tag",
+    "time": "Zeit",
+    "space": "Bereich",
+    "important": "Wichtig",
+    "subtasks": "Unteraufgaben",
+    "addSubtask": "Unteraufgabe hinzufügen…",
+    "notes": "Notizen",
+    "addNote": "Notiz hinzufügen…",
+    "history": "Verlauf",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "confirmDelete": "Diesen Eintrag und alles darunter löschen?",
+    "confirmDeleteYes": "Ja, löschen",
+    "readOnly": "Du kannst diesen Bereich ansehen, aber nicht bearbeiten.",
+    "maxDepth": "Unteraufgaben sind bis zu 3 Ebenen tief möglich.",
+    "open": "Details öffnen"
+  },
+  "event": {
+    "created": "Erstellt",
+    "status": "{{to}}",
+    "carried": "Übertragen",
+    "rescheduled": "Verschoben auf {{to}}",
+    "edited": "Bearbeitet",
+    "note_added": "Notiz hinzugefügt",
+    "followed_up": "Nachverfolgt"
+  }
 }

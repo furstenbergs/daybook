@@ -1,26 +1,86 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { type Day, formatDay, isoWeek } from '../../shared/date';
-import { useSpaces } from '../lib/queries';
+import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
+import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
+import { useMoveEntry } from '../lib/queries';
+import { navigate } from '../lib/router';
+import { findEntry } from '../lib/tree';
 import { InputBar } from './InputBar';
+import { NoteRow } from './NoteRow';
+import { type TaskCtx, TaskList } from './TaskRow';
 
-export function DayPage({ day, today }: { day: Day; today: Day }) {
+type Props = {
+  me: Me;
+  day: Day;
+  data: DayDto | undefined;
+  spaces: SpaceDto[];
+  filter: string[];
+  selectedId: string | null;
+};
+
+export function goToDay(day: Day, today: Day) {
+  navigate({ day: day === today ? null : day, entry: null });
+}
+
+export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
   const { t, i18n } = useTranslation();
-  const spaces = useSpaces();
+  const move = useMoveEntry();
   const lang = i18n.language;
   const { year, week } = isoWeek(day);
+  const today = me.today;
+  const isToday = day === today;
+
+  const inFilter = (e: EntryDto) => filter.length === 0 || filter.includes(e.spaceId);
+  const tasks = data?.tasks.filter(inFilter) ?? [];
+  const notes = data?.notes.filter(inFilter) ?? [];
+  const done = tasks.filter((x) => x.status === 'done').length;
+  const spaceMap = new Map(spaces.map((s) => [s.id, s]));
+
+  const ctx: TaskCtx = {
+    spaces: spaceMap,
+    today,
+    timezone: me.timezone,
+    selectedId,
+    onReorder: (id, afterId, beforeId) => {
+      const entry = data && findEntry(data.tasks, id);
+      move.mutate({
+        id,
+        move: { parentId: entry?.parentId ?? null, afterId, beforeId },
+        afterIdForCache: afterId,
+      });
+    },
+  };
+
+  const nestCandidate = (lastAdded: string | null) => {
+    const pick = (id: string | null) => (id && data ? findEntry(data.tasks, id) : null);
+    return pick(selectedId) ?? pick(lastAdded) ?? tasks.at(-1) ?? null;
+  };
 
   return (
     <main className="day">
-      <nav className="day-nav" aria-label={t('nav.today')}>
-        {/* Day navigation is wired up in M2. */}
-        <button type="button" className="icon-button" aria-label={t('nav.previousDay')}>
+      <nav className="day-nav" aria-label={t('nav.dayNavigation')}>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={t('nav.previousDay')}
+          onClick={() => goToDay(addDays(day, -1), today)}
+        >
           <ChevronLeft size={20} aria-hidden="true" />
         </button>
-        <button type="button" className="icon-button" aria-label={t('nav.nextDay')}>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={t('nav.nextDay')}
+          onClick={() => goToDay(addDays(day, 1), today)}
+        >
           <ChevronRight size={20} aria-hidden="true" />
         </button>
-        <button type="button" className="button day-nav__today">
+        <button
+          type="button"
+          className="button day-nav__today"
+          disabled={isToday}
+          onClick={() => goToDay(today, today)}
+        >
           {t('nav.today')}
         </button>
       </nav>
@@ -30,14 +90,19 @@ export function DayPage({ day, today }: { day: Day; today: Day }) {
           <span className="only-wide">
             {formatDay(day, lang, { weekday: 'long', day: 'numeric', month: 'long' })}
           </span>
-          <span className="only-narrow">
+          <button
+            type="button"
+            className="only-narrow day-title__button"
+            onClick={() => goToDay(today, today)}
+            disabled={isToday}
+          >
             {formatDay(day, lang, { weekday: 'long', day: 'numeric', month: 'short' })}
-          </span>
+          </button>
         </h1>
         <p className="day-sub muted">
           <span className="only-wide">{t('day.yearWeek', { year, week })}</span>
           <span className="only-narrow">
-            {day === today ? t('day.todayWeek', { week }) : t('day.yearWeek', { year, week })}
+            {isToday ? t('day.todayWeek', { week }) : t('day.yearWeek', { year, week })}
           </span>
         </p>
       </header>
@@ -46,28 +111,69 @@ export function DayPage({ day, today }: { day: Day; today: Day }) {
       <div className="snapshot-strip" />
 
       <div className="space-filter only-narrow">
-        <button type="button" className="chip is-selected" aria-pressed="true">
+        <button
+          type="button"
+          className={filter.length === 0 ? 'chip is-selected' : 'chip'}
+          aria-pressed={filter.length === 0}
+          onClick={() => navigate({ spaces: [] }, { replace: true })}
+        >
           {t('sidebar.allSpaces')}
         </button>
-        {spaces.data
-          ?.filter((s) => !s.archivedAt)
-          .map((s) => (
-            <button key={s.id} type="button" className="chip">
-              {s.name}
-            </button>
-          ))}
+        {spaces
+          .filter((s) => !s.archivedAt)
+          .map((s) => {
+            const on = filter.includes(s.id);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={on ? 'chip is-selected' : 'chip'}
+                aria-pressed={on}
+                onClick={() =>
+                  navigate(
+                    { spaces: on ? filter.filter((x) => x !== s.id) : [...filter, s.id] },
+                    { replace: true },
+                  )
+                }
+              >
+                {s.name}
+              </button>
+            );
+          })}
       </div>
 
-      <InputBar />
+      <InputBar
+        day={day}
+        today={today}
+        spaces={spaces}
+        filter={filter}
+        nestCandidate={nestCandidate}
+      />
 
       <section className="day-section">
-        <h2 className="section-title">{t('sections.today', { count: 0, done: 0 })}</h2>
-        <p className="empty">{t('empty.today')}</p>
+        <h2 className="section-title">
+          {isToday
+            ? t('sections.today', { count: tasks.length, done })
+            : t('sections.tasks', { count: tasks.length, done })}
+        </h2>
+        {data && tasks.length === 0 && <p className="empty">{t('empty.today')}</p>}
+        {tasks.length > 0 && <TaskList tasks={tasks} ctx={ctx} />}
+        {tasks.length > 0 && <p className="swipe-hint only-narrow">{t('task.swipeHint')}</p>}
       </section>
 
       <section className="day-section">
         <h2 className="section-title">{t('sections.notesLog')}</h2>
-        <p className="empty">{t('empty.notes')}</p>
+        {data && notes.length === 0 && <p className="empty">{t('empty.notes')}</p>}
+        <div className="note-list">
+          {notes.map((n) => (
+            <NoteRow
+              key={n.id}
+              entry={n}
+              space={spaceMap.get(n.spaceId)}
+              selected={selectedId === n.id}
+            />
+          ))}
+        </div>
       </section>
     </main>
   );

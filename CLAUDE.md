@@ -20,4 +20,5 @@ SPEC.md is the brief; DECISIONS.md records agreed changes to it. Read both befor
 - `pnpm lint` / `pnpm format`: Biome (Markdown is excluded, so SPEC.md is never reformatted)
 - `pnpm typecheck`: regenerates `worker-configuration.d.ts` and runs `tsc -b`
 - `pnpm test`: Vitest; `unit` project on Node, `worker` project in workerd with a fresh local D1
+- `pnpm test:e2e`: Playwright against installed Chrome, isolated D1 in `.wrangler/e2e`
 - `pnpm db:generate`: drizzle-kit migration from `src/worker/db/schema.ts`. FTS5 stays hand-written SQL.

@@ -1,16 +1,30 @@
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { LOCALES, type Locale, type Me, THEMES, type Theme } from '../../shared/api';
+import { LOCALES, type Locale, type Me, type SpaceDto, THEMES, type Theme } from '../../shared/api';
 import type { Day } from '../../shared/date';
-import { usePatchMe, useSpaces } from '../lib/queries';
+import { usePatchMe } from '../lib/queries';
+import { navigate } from '../lib/router';
 import { MiniCalendar } from './MiniCalendar';
 import { Segmented } from './Segmented';
 
-export function Sidebar({ me, day }: { me: Me; day: Day }) {
+type Props = {
+  me: Me;
+  day: Day;
+  spaces: SpaceDto[];
+  filter: string[];
+  counts: Record<string, number>;
+};
+
+export function Sidebar({ me, day, spaces, filter, counts }: Props) {
   const { t } = useTranslation();
-  const spaces = useSpaces();
   const patchMe = usePatchMe();
-  const active = spaces.data?.filter((s) => !s.archivedAt) ?? [];
+  const active = spaces.filter((s) => !s.archivedAt);
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const toggle = (id: string) =>
+    navigate(
+      { spaces: filter.includes(id) ? filter.filter((x) => x !== id) : [...filter, id] },
+      { replace: true },
+    );
 
   return (
     <aside className="sidebar">
@@ -21,17 +35,27 @@ export function Sidebar({ me, day }: { me: Me; day: Day }) {
         <h2 className="section-title">{t('sidebar.spaces')}</h2>
         <ul className="space-list">
           <li>
-            <button type="button" className="space-item is-active">
+            <button
+              type="button"
+              className={`space-item ${filter.length === 0 ? 'is-active' : ''}`}
+              aria-pressed={filter.length === 0}
+              onClick={() => navigate({ spaces: [] }, { replace: true })}
+            >
               <span>{t('sidebar.allSpaces')}</span>
-              <span className="count">0</span>
+              <span className="count">{total}</span>
             </button>
           </li>
           {active.map((s) => (
             <li key={s.id}>
-              <button type="button" className="space-item">
+              <button
+                type="button"
+                className={`space-item ${filter.includes(s.id) ? 'is-active' : ''}`}
+                aria-pressed={filter.includes(s.id)}
+                onClick={() => toggle(s.id)}
+              >
                 <span className={`dot dot--${s.colour}`} aria-hidden="true" />
                 <span>{s.name}</span>
-                <span className="count">0</span>
+                <span className="count">{counts[s.id] ?? 0}</span>
               </button>
             </li>
           ))}

@@ -23,6 +23,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      # End-to-end smoke test in the runner's preinstalled Chrome.
+      - run: pnpm test:e2e
 
   deploy:
     name: Deploy to Cloudflare

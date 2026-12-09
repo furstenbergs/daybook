@@ -1,6 +1,6 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { Role } from '../../shared/api';
-import { spaceMembers } from '../db/schema';
+import { entries, spaceMembers } from '../db/schema';
 import type { Db } from '../env';
 import { forbidden, notFound } from '../errors';
 
@@ -36,4 +36,30 @@ export async function requireSpaceRole(
   if (!row) throw notFound('Space not found');
   if (RANK[row.role] < RANK[minRole]) throw forbidden();
   return row.role;
+}
+
+export type EntryRow = typeof entries.$inferSelect;
+
+/**
+ * Loads a non-deleted entry the user can access with at least `minRole`.
+ * 404 if it does not exist or is in a space the user is not a member of.
+ */
+export async function requireEntryRole(
+  db: Db,
+  userId: string,
+  entryId: string,
+  minRole: Role,
+): Promise<{ entry: EntryRow; role: Role }> {
+  const row = await db
+    .select({ entry: entries, role: spaceMembers.role })
+    .from(entries)
+    .innerJoin(
+      spaceMembers,
+      and(eq(spaceMembers.spaceId, entries.spaceId), eq(spaceMembers.userId, userId)),
+    )
+    .where(and(eq(entries.id, entryId), isNull(entries.deletedAt)))
+    .get();
+  if (!row) throw notFound('Entry not found');
+  if (RANK[row.role] < RANK[minRole]) throw forbidden();
+  return row;
 }

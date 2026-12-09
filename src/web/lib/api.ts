@@ -30,5 +30,6 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       body?.error.message ?? res.statusText,
     );
   }
+  if (res.status === 204) return null as T;
   return (await res.json()) as T;
 }
