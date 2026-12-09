@@ -36,6 +36,11 @@ async function swipe(page: Page, text: string, dx: number) {
   await cdp.detach();
 }
 
+/** Waits until a row's slide animation has finished (no tapping a moving target). */
+async function settled(page: Page, text: string, x: number) {
+  await expect(row(page, text)).toHaveCSS('transform', x ? `matrix(1, 0, 0, 1, ${x}, 0)` : 'none');
+}
+
 test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await page.goto('/');
   // Input bar is pinned to the bottom.
@@ -62,6 +67,7 @@ test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await expect(row(page, 'Move RDS snapshots')).toContainText('0 of 1 sub-tasks');
 
   // Swipe right = done.
+  await settled(page, 'Order printer toner', 0);
   await swipe(page, 'Order printer toner', 150);
   await expect(row(page, 'Order printer toner')).toHaveClass(/is-done/);
 
@@ -69,6 +75,8 @@ test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await swipe(page, 'Move RDS snapshots', -200);
   const tomorrow = page.getByRole('button', { name: 'Tomorrow' });
   await expect(tomorrow).toBeVisible();
+  // On slow CI runners the row is still sliding; a tap then hits the row.
+  await settled(page, 'Move RDS snapshots', -192);
   await tomorrow.tap();
   await expect(row(page, 'Move RDS snapshots')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next day' }).tap();
