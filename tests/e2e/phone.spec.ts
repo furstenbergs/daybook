@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
 
+// Each test (and each retry) runs as its own fresh user, so data never leaks
+// between tests. The header is honoured only when ENVIRONMENT=development.
+test.beforeEach(async ({ page }, info) => {
+  const id = `${info.project.name}-${info.testId}-${info.retry}-${Date.now()}`;
+  await page.setExtraHTTPHeaders({ 'x-daybook-dev-user': `e2e-${id}@example.com` });
+});
+
 // Phone width: input at the bottom, bottom sheet, swipe gestures.
 
 const input = (page: Page) => page.locator('form.input-bar').getByRole('textbox');

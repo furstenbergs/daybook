@@ -15,7 +15,8 @@ export const auth = createMiddleware<AppEnv>(async (c, next) => {
   let email: string | null = null;
 
   if (env.ENVIRONMENT === 'development' && env.DEV_USER_EMAIL) {
-    email = env.DEV_USER_EMAIL.toLowerCase();
+    // Dev only: a header can pick another user, so e2e tests are isolated.
+    email = (c.req.header('x-daybook-dev-user') || env.DEV_USER_EMAIL).toLowerCase();
   } else {
     const token = c.req.header('cf-access-jwt-assertion');
     if (!token || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) throw unauthorized();

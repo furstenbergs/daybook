@@ -21,6 +21,15 @@ describe('auth', () => {
     expect(res.status).toBe(401);
   });
 
+  it('ignores the dev user header outside development', async () => {
+    const res = await app.request(
+      '/api/me',
+      { headers: { 'x-daybook-dev-user': 'sneaky@example.com' } },
+      { ...env, ENVIRONMENT: 'production', DEV_USER_EMAIL: 'dev@example.com' },
+    );
+    expect(res.status).toBe(401);
+  });
+
   it('rejects a forged Access header', async () => {
     const res = await app.request(
       '/api/me',
