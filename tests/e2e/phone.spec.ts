@@ -64,6 +64,11 @@ test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   const vp = page.viewportSize();
   expect(bar && vp && bar.y + bar.height).toBeGreaterThan((vp?.height ?? 0) - 5);
 
+  // The empty state names the box, not where it is (bottom on phones, top on desktop).
+  await expect(page.locator('.empty').first()).toHaveText(
+    'Nothing here yet. Type in the “Add a task…” box and press Enter.',
+  );
+
   // The page is never wider than the phone (chips rows scroll instead).
   const widths = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
   expect(widths[0]).toBeLessThanOrEqual(widths[1] as number);

@@ -198,7 +198,7 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
             : t('sections.tasks', { count: tasks.length, done })}
         </h2>
         {data && tasks.length + carried.length + departed.length === 0 && (
-          <p className="empty">{t('empty.today')}</p>
+          <p className="empty">{t('empty.today', { box: t('input.placeholder.task') })}</p>
         )}
         {tasks.length > 0 && <TaskList tasks={tasks} ctx={ctx} />}
         {departed.length > 0 && (

@@ -53,7 +53,7 @@
     "tasks_other": "Tasks · {{count}} · {{done}} done"
   },
   "empty": {
-    "today": "Nothing here yet. Type in the box above and press Enter.",
+    "today": "Nothing here yet. Type in the “{{box}}” box and press Enter.",
     "notes": "No notes or log entries for this day."
   },
   "sidebar": {

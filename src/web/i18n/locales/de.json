@@ -53,7 +53,7 @@
     "tasks_other": "Aufgaben · {{count}} · {{done}} erledigt"
   },
   "empty": {
-    "today": "Noch nichts da. Schreib oben ins Feld und drück Enter.",
+    "today": "Noch nichts da. Schreib ins Feld „{{box}}“ und drück Enter.",
     "notes": "Keine Notizen oder Log-Einträge für diesen Tag."
   },
   "sidebar": {
