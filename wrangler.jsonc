@@ -1,0 +1,40 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daybook",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "account_id": "3ead986332a606114c54527390d7f809",
+
+  // Production is reachable only via the custom domain, behind Cloudflare Access.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "daybook.furstenbergs.com", "custom_domain": true }],
+
+  // React app built by Vite. /api/* always hits the Worker; everything else is
+  // served from assets, with SPA fallback to index.html.
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "daybook",
+      "database_id": "be96dd46-ffda-49cc-b859-cb7b7628a815",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "daybook-backups" }],
+
+  // Not secret (the AUD is inside every Access JWT), so committed here.
+  // See DECISIONS.md #3. Local dev overrides ENVIRONMENT via .dev.vars.
+  "vars": {
+    "ENVIRONMENT": "production",
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "ec7c1f13e8c7c8414917e4d4783a630c725c954bcce32b8a176ca12795b3eb4d",
+    "DEFAULT_SPACES": "Work:blue,Personal:green"
+  },
+
+  "observability": { "enabled": true }
+}

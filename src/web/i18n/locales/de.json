@@ -1,0 +1,44 @@
+{
+  "app": {
+    "name": "Daybook",
+    "loading": "Wird geladen…",
+    "error": "Etwas ist schiefgelaufen. Lade die Seite neu, um es erneut zu versuchen."
+  },
+  "nav": { "previousDay": "Vorheriger Tag", "nextDay": "Nächster Tag", "today": "Heute" },
+  "day": {
+    "yearWeek": "{{year}} · KW {{week}}",
+    "todayWeek": "Heute · KW {{week}}",
+    "weekShort": "KW {{week}}"
+  },
+  "input": {
+    "type": { "task": "Aufgabe", "note": "Notiz", "log": "Log" },
+    "placeholder": {
+      "task": "Aufgabe hinzufügen…",
+      "note": "Notiz hinzufügen…",
+      "log": "Log-Eintrag hinzufügen…"
+    },
+    "hint": "#tag  >fr",
+    "add": "Hinzufügen",
+    "space": "Bereich"
+  },
+  "sections": {
+    "carried": "Übertragen · {{count}}",
+    "today": "Heute · {{count}} Aufgaben · {{done}} erledigt",
+    "notesLog": "Notizen und Log"
+  },
+  "empty": {
+    "today": "Noch nichts da. Schreib oben ins Feld und drück Enter.",
+    "notes": "Keine Notizen oder Log-Einträge für diesen Tag."
+  },
+  "sidebar": {
+    "spaces": "Bereiche",
+    "allSpaces": "Alle Bereiche",
+    "tags": "Tags",
+    "noTags": "Tags, die du als #wort schreibst, erscheinen hier.",
+    "search": "Alles durchsuchen…",
+    "appearance": "Darstellung",
+    "language": "Sprache"
+  },
+  "theme": { "system": "System", "light": "Hell", "dark": "Dunkel" },
+  "language": { "en": "English", "de": "Deutsch" }
+}

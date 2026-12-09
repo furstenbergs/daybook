@@ -1,0 +1,21 @@
+import { Hono } from 'hono';
+import type { AppEnv } from './env';
+import { errorResponse, notFound } from './errors';
+import { auth, loadUser } from './middleware';
+import { meRoutes } from './routes/me';
+import { spaceRoutes } from './routes/spaces';
+
+// Runtime-agnostic Hono app. Worker specifics stay in ./index.ts.
+export const app = new Hono<AppEnv>().basePath('/api');
+
+app.use('*', async (c, next) => {
+  await next();
+  c.header('Cache-Control', 'no-store');
+});
+app.use('*', auth, loadUser);
+
+app.route('/me', meRoutes);
+app.route('/spaces', spaceRoutes);
+
+app.notFound((c) => errorResponse(c, notFound('No such endpoint')));
+app.onError((err, c) => errorResponse(c, err));

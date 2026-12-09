@@ -1,0 +1,63 @@
+/* Design tokens (SPEC.md §8). Theme via data-theme on <html>, set before first paint. */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-muted: #eae8e1;
+  --border: #e3e1da;
+  --text: #1d1d1b;
+  --text-muted: #5f5e58;
+  --accent: #2457a6;
+  --accent-fill: #2457a6;
+  --on-accent: #ffffff;
+  --carried-bg: #fbebd9;
+  --carried-text: #7a3a08;
+  --highlight: #fde7a8;
+  --inverse-bg: #1d1d1b;
+  --inverse-text: #ffffff;
+
+  --space-blue: #2457a6;
+  --space-orange: #b4570f;
+  --space-green: #2f7a4b;
+  --space-purple: #7046a8;
+  --space-teal: #0f7377;
+  --space-red: #b23a3a;
+  --space-grey: #6b6a63;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161614;
+  --surface: #22221f;
+  --surface-muted: #2c2b28;
+  --border: #3a3934;
+  --text: #edece7;
+  --text-muted: #a8a69e;
+  --accent: #7aa7f0;
+  --accent-fill: #3b6fc4;
+  --on-accent: #ffffff;
+  --carried-bg: #4a2e14;
+  --carried-text: #f6c99a;
+  --highlight: #5a4a12;
+  --inverse-bg: #edece7;
+  --inverse-text: #161614;
+
+  --space-blue: #7aa7f0;
+  --space-orange: #f0a060;
+  --space-green: #6fc28f;
+  --space-purple: #b59ae8;
+  --space-teal: #5cc4c4;
+  --space-red: #f08a8a;
+  --space-grey: #b0aea6;
+}
+
+:root {
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", var(--font-body);
+  --radius: 10px;
+  --radius-pill: 999px;
+  --touch: 44px;
+  --sidebar-w: 248px;
+  --content-w: 760px;
+}

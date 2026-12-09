@@ -1,0 +1,3 @@
+# Copy to .dev.vars (git-ignored). Only honoured when ENVIRONMENT=development.
+ENVIRONMENT=development
+DEV_USER_EMAIL=you@example.com

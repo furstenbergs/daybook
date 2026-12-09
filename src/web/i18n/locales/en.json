@@ -1,0 +1,40 @@
+{
+  "app": {
+    "name": "Daybook",
+    "loading": "Loading…",
+    "error": "Something went wrong. Reload the page to try again."
+  },
+  "nav": { "previousDay": "Previous day", "nextDay": "Next day", "today": "Today" },
+  "day": {
+    "yearWeek": "{{year}} · Week {{week}}",
+    "todayWeek": "Today · Week {{week}}",
+    "weekShort": "wk {{week}}"
+  },
+  "input": {
+    "type": { "task": "Task", "note": "Note", "log": "Log" },
+    "placeholder": { "task": "Add a task…", "note": "Add a note…", "log": "Add a log entry…" },
+    "hint": "#tag  >fri",
+    "add": "Add",
+    "space": "Space"
+  },
+  "sections": {
+    "carried": "Carried over · {{count}}",
+    "today": "Today · {{count}} tasks · {{done}} done",
+    "notesLog": "Notes and log"
+  },
+  "empty": {
+    "today": "Nothing here yet. Type in the box above and press Enter.",
+    "notes": "No notes or log entries for this day."
+  },
+  "sidebar": {
+    "spaces": "Spaces",
+    "allSpaces": "All spaces",
+    "tags": "Tags",
+    "noTags": "Tags you write as #word appear here.",
+    "search": "Search everything…",
+    "appearance": "Appearance",
+    "language": "Language"
+  },
+  "theme": { "system": "System", "light": "Light", "dark": "Dark" },
+  "language": { "en": "English", "de": "Deutsch" }
+}
