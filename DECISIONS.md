@@ -13,7 +13,7 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
 7. **Search.** The last search term is automatically prefix-matched ("rd" finds "rds"). Diacritic folding (ü→u, so "Muller" finds "Müller") is enough for the MVP; "Mueller" → "Müller" is out of scope.
 8. **Node runnability.** The code stays portable (Hono app in `src/worker/app.ts`, Worker specifics in `src/worker/index.ts` and the D1 driver setup), but there is no Node entrypoint in the MVP.
 9. **PWA behind Access.** The manifest link uses `crossorigin="use-credentials"`. The Access application uses a long session (1 month), because installed iOS web apps have to sign in again when it expires.
-10. **Deploy secrets live in the GitHub environment `prod`** (not `production`, as SPEC.md §12 says): `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, both as environment secrets. The API token's exact permissions are confirmed on the first deploy in M6.
+10. **The deploy secret lives in the GitHub environment `prod`** (not `production`, as SPEC.md §12 says): `CLOUDFLARE_API_TOKEN`. The account ID comes only from `account_id` in `wrangler.jsonc`, not from a `CLOUDFLARE_ACCOUNT_ID` secret. The first M6 deploy failed with 7403, most likely because that secret overrode it with another value.
 
 ## M1 implementation notes
 

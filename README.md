@@ -74,11 +74,10 @@ You only need this for a new account or a rebuild. Production values are already
    - Copy the application's AUD tag into `ACCESS_AUD`, and the team domain into `ACCESS_TEAM_DOMAIN`, in the `vars` of `wrangler.jsonc`. Neither is secret.
 5. Don't create a DNS record for `daybook.furstenbergs.com`; the first deploy creates it (Workers custom domain).
 
-**GitHub** (environment `prod`, as environment secrets):
+**GitHub** (environment `prod`, as an environment secret; the account ID comes from `wrangler.jsonc`):
 
 | Name | Value |
 | --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID` | `3ead986332a606114c54527390d7f809` |
 | `CLOUDFLARE_API_TOKEN` | API token for this account only, with **Account**: Workers Scripts Edit, D1 Edit, Workers R2 Storage Edit, Account Settings Read; and **Zone `furstenbergs.com`**: Workers Routes Edit, DNS Edit. If the first deploy fails on the custom domain or certificate, also add Zone › SSL and Certificates Edit. |
 
 The app needs no runtime secrets (`INTEGRATIONS_KEY` arrives with v2 integrations).
@@ -148,6 +147,7 @@ pnpm wrangler d1 execute DB --remote --file migrations/0002_fts_backfill.sql   #
 | Symptom | Likely cause |
 | --- | --- |
 | Every request returns `{"error":{"code":"unauthorized"}}` in production | `ACCESS_AUD` or `ACCESS_TEAM_DOMAIN` in `wrangler.jsonc` doesn't match the Access application. |
-| The deploy fails at "Apply D1 migrations" or "Deploy Worker" with an authentication error | The API token is missing a permission (see the table above), or the secrets aren't in the `prod` environment. |
+| The deploy fails at "Apply D1 migrations" or "Deploy Worker" with an authentication error | The API token is missing a permission (see the table above), or the secret isn't in the `prod` environment. |
+| `The given account is not valid or is not authorized` (code 7403) | The request went to an account the token can't use. The workflow takes the account from `wrangler.jsonc`; don't set `CLOUDFLARE_ACCOUNT_ID` in GitHub. Make sure the token is for the *Furstenberg Consulting* account. |
 | The smoke test fails: "answered without Cloudflare Access" | The Access application doesn't cover `daybook.furstenbergs.com`. Fix it immediately: the Worker still rejects requests without a valid token, but Access should be the first line. |
 | The iPhone app keeps asking to sign in | The Access session ran out; raise the session duration of the Access application. |

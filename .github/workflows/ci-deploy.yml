@@ -46,8 +46,10 @@ jobs:
       group: production-deploy
       cancel-in-progress: false
     env:
+      # The account comes from account_id in wrangler.jsonc (single source of
+      # truth). A CLOUDFLARE_ACCOUNT_ID env var would override it, the likely
+      # cause of the first deploy's 7403 error.
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
