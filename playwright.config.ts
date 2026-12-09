@@ -27,7 +27,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `rm -rf .wrangler/e2e && wrangler d1 migrations apply daybook --local --persist-to .wrangler/e2e && DAYBOOK_E2E=1 vite dev --port ${PORT} --strictPort --bypass-lock`,
+    command: `rm -rf .wrangler/e2e && wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && DAYBOOK_E2E=1 vite dev --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}/api/me`,
     reuseExistingServer: false,
     timeout: 120_000,

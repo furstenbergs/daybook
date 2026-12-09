@@ -36,10 +36,12 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: ci
-    # Switched on in M6. Until then this job never runs.
-    if: false && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Production deploys only from main, only after all checks pass (SPEC §12).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: prod
+    environment:
+      name: prod
+      url: https://daybook.furstenbergs.com
     concurrency:
       group: production-deploy
       cancel-in-progress: false
@@ -54,8 +56,29 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # Before the build, against the source config (the build writes its own).
       - name: Apply D1 migrations
-        run: pnpm wrangler d1 migrations apply daybook --remote
+        run: pnpm wrangler d1 migrations apply DB --remote --config wrangler.jsonc
+      - run: pnpm build
       - name: Deploy Worker
         run: pnpm wrangler deploy
+      - name: Smoke test (Cloudflare Access must protect the app)
+        run: |
+          url=https://daybook.furstenbergs.com
+          # A fresh custom domain needs a moment for DNS and its certificate.
+          for i in $(seq 1 24); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "$url/api/me" || true)
+            [ "$code" != "000" ] && break
+            sleep 5
+          done
+          location=$(curl -s -o /dev/null -w '%{redirect_url}' "$url/")
+          echo "GET /api/me -> $code"
+          echo "GET / redirects to: $location"
+          if [ "$code" = "200" ]; then
+            echo "::error::The API answered without Cloudflare Access. Check the Access application."
+            exit 1
+          fi
+          case "$location" in
+            https://furstenberg-consulting.cloudflareaccess.com/*) echo "Access is in front of the app." ;;
+            *) echo "::error::Expected a redirect to the Access login."; exit 1 ;;
+          esac

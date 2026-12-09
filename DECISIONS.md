@@ -129,3 +129,18 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
   - I tested it on a production build in `wrangler dev`: shell and assets cached, `/api` not, and the shell loads offline.
 - **Bundle:** highlight.js is loaded only when the first code block renders, and shared constants moved to a Zod-free `src/shared/constants.ts`. The main JS went from 207 kB to 163 kB gzipped, with the highlighter as a separate 24 kB chunk.
 - **Phone layout fix:** the grid column is `minmax(0, 1fr)`, so a wide chips row scrolls instead of making the page wider than the screen. The e2e test now checks that.
+
+## M6 implementation notes
+
+- **Deploy job switched on:** after `ci` passes on a push to `main`, in GitHub environment `prod`, with `concurrency: production-deploy`. Steps:
+  1. `wrangler d1 migrations apply DB --remote --config wrangler.jsonc`, run before the build, because the Vite build writes its own redirected wrangler config;
+  2. `pnpm build`;
+  3. `wrangler deploy`;
+  4. a smoke test that fails the run unless `/` redirects to `furstenberg-consulting.cloudflareaccess.com` and `/api/me` doesn't answer 200. It waits up to 2 minutes for the custom domain's DNS and certificate on the first deploy.
+- **The database is referred to by its binding `DB`** in CI, scripts and README commands, not by the name `daybook`, so a restore into a new database only changes `wrangler.jsonc`.
+- **Checked before switching on:**
+  - `wrangler deploy --dry-run`: 118 kB gzipped upload, all bindings, cron, custom domain, `workers_dev`/`preview_urls` off.
+  - No existing DNS record for the hostname; the zone is on Cloudflare.
+  - A real restore with `wrangler d1 execute --file` of a dump with hostile text (quotes, `;`, `--`, CRLF, umlauts, emoji, SQL-looking bodies) came back byte-for-byte with search working.
+  - The README's undelete procedure, on a local copy.
+- **README** covers local development, commands, how deploys work, one-time Cloudflare/GitHub setup, operations, three restore paths (D1 Time Travel, nightly R2 backup into a new database, undeleting an entry) and troubleshooting.

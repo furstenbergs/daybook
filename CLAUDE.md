@@ -1,6 +1,6 @@
 # Daybook: working rules
 
-SPEC.md is the brief; DECISIONS.md records agreed changes to it. Read both before working.
+SPEC.md is the brief; DECISIONS.md records agreed changes to it; README.md covers setup, deploys and restores. Read them before working.
 
 - Keep it simple. Prefer fewer dependencies and less code. No premature abstractions.
 - TypeScript strict mode everywhere. Shared types/schemas live in `src/shared`.
