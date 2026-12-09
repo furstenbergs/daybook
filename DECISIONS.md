@@ -50,6 +50,10 @@ Agreed changes and clarifications to SPEC.md. Where this file and SPEC.md disagr
   - Checkboxes are native, with indeterminate meaning "doing".
   - Rows open on click or tap. Keyboard users get a "details" button that appears on focus, because rows contain links and can't be `<button>`s.
 - **Markdown:** `markdown-it` with raw HTML off and target/rel set on links. `#tags` render as styled spans; they become search links in M4. Syntax highlighting and the copy button for code blocks arrive with M4.
-- **Saving:** failed saves roll back the optimistic change and show a short message.
+- **Saving:**
+  - Entry writes are optimistic and share one mutation key.
+  - Each write cancels any running day refresh. Only the last write to finish refreshes, so a refresh can't land while other writes are still being saved. CI showed that one could otherwise wipe their optimistic rows.
+  - On failure, a short message appears and the final refresh restores the server state.
+  - `tests/e2e/race.desktop.spec.ts` simulates that timing.
 - **E2E:** Playwright (`pnpm test:e2e`) runs against the installed Chrome (no browser download) with a separate local D1 (`.wrangler/e2e`) and user `e2e@example.com`. It also runs in CI.
 - **Biome:** `useMathMinMax` is off because its auto-fix turned an ISO date string comparison into `Math.min`. `noDescendingSpecificity` is off as CSS noise.

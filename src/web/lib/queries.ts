@@ -44,7 +44,11 @@ export function usePatchMe() {
 export const dayKey = (day: string) => ['day', day] as const;
 
 export const useDay = (day: string) =>
-  useQuery({ queryKey: dayKey(day), queryFn: () => api<DayDto>(`/days/${day}`) });
+  useQuery({
+    queryKey: dayKey(day),
+    queryFn: () => api<DayDto>(`/days/${day}`),
+    enabled: day !== '',
+  });
 
 export const useEntry = (id: string | null) =>
   useQuery({
@@ -53,31 +57,38 @@ export const useEntry = (id: string | null) =>
     enabled: Boolean(id),
   });
 
-type Ctx = { snapshots: [readonly unknown[], DayDto | undefined][] };
+const ENTRY_MUTATION = ['entry-write'] as const;
 
 /**
- * Shared optimistic-update plumbing: apply `update` to every cached day,
- * roll back on error, refetch days and the open entry when settled.
+ * Shared optimistic-update plumbing for entry writes.
+ *
+ * Saves can overlap (type fast, tick while a save is in flight). Rules:
+ * - onMutate applies the change to every cached day at once and cancels any
+ *   running day refetch, whose result could be older than this change.
+ * - Only the last write to settle refetches. A refetch while other writes are
+ *   still in flight can read the database before they commit and wipe their
+ *   optimistic rows; that happened on slow CI runners.
+ * - On error the final refetch restores the server truth (no snapshot
+ *   rollback, which would also undo other writes' optimistic changes).
  */
 function useEntryMutation<V>(
   mutationFn: (v: V) => Promise<unknown>,
   update: (day: DayDto, v: V) => DayDto,
 ) {
   const qc = useQueryClient();
-  return useMutation<unknown, Error, V, Ctx>({
+  return useMutation<unknown, Error, V>({
+    mutationKey: ENTRY_MUTATION,
     mutationFn,
     onMutate: (v) => {
       // Don't await: the optimistic update must land before the next paint.
-      // revert:false keeps an in-flight refetch from undoing it.
-      void qc.cancelQueries({ queryKey: ['day'] }, { revert: false });
-      const snapshots = qc.getQueriesData<DayDto>({ queryKey: ['day'] });
-      for (const [key, data] of snapshots) if (data) qc.setQueryData(key, update(data, v));
-      return { snapshots };
-    },
-    onError: (_e, _v, ctx) => {
-      for (const [key, data] of ctx?.snapshots ?? []) qc.setQueryData(key, data);
+      void qc.cancelQueries({ queryKey: ['day'] });
+      for (const [key, data] of qc.getQueriesData<DayDto>({ queryKey: ['day'] })) {
+        if (data) qc.setQueryData(key, update(data, v));
+      }
     },
     onSettled: () => {
+      // This write still counts as pending here, so 1 means "the last one".
+      if (qc.isMutating({ mutationKey: ENTRY_MUTATION }) > 1) return;
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['entry'] });
     },
