@@ -434,6 +434,10 @@ button:disabled {
   display: grid;
   gap: 10px;
 }
+/* Ticking a task re-sorts the list; don't let scroll anchoring move the page with it. */
+.task-list {
+  overflow-anchor: none;
+}
 
 .row-wrap {
   position: relative;

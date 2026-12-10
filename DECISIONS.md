@@ -207,3 +207,7 @@ The dragged row was clipped by its own wrapper (`overflow: hidden`, there for th
 - The drop line is drawn above the dragged row.
 - A grip (⋮⋮) shows on hover, on devices with a mouse only. Phones still use long-press.
 - The desktop drag test checks the dragged row and drop line mid-drag.
+
+### 2026-12-10: Ticking doesn't scroll the page
+
+When a ticked task sank, the browser's scroll anchoring moved the page by one row to follow the rows that shifted. Task lists now have `overflow-anchor: none`, so the page stays where it is and only the row moves. `tests/e2e/tick-scroll.desktop.spec.ts` covers it.
