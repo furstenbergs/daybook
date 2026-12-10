@@ -504,9 +504,9 @@ button:disabled {
   text-decoration: line-through;
 }
 .row__open {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
+  flex: none;
+  align-self: center;
+  margin: -4px -8px -4px -4px;
   width: 32px;
   height: 32px;
   display: grid;
