@@ -110,6 +110,21 @@ test('reorder by dragging, edit and delete', async ({ page }) => {
   await page.mouse.move(from.x + 200, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + 200, to.y + 5, { steps: 12 });
+  // Mid-drag: the dragged row is on top under the pointer (not clipped behind
+  // other rows), and the drop line shows where it will land.
+  const onTop = await page.evaluate(
+    ([x, y]) => !!document.elementFromPoint(x as number, y as number)?.closest('.is-dragging'),
+    [from.x + 200, to.y + 5],
+  );
+  expect(onTop).toBe(true);
+  const line = await page.evaluate(() => {
+    const el = document.querySelector('.drop-before');
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top - 5);
+    return hit === el ? 'visible' : hit?.className;
+  });
+  expect(line).toBe('visible');
   await page.mouse.up();
   await expect
     .poll(async () => (await names()).filter((n) => /Alpha|Bravo|Charlie/.test(n)))

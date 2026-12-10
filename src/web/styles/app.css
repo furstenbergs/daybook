@@ -438,6 +438,9 @@ button:disabled {
 .row-wrap {
   position: relative;
   border-radius: var(--radius);
+}
+/* Clip only while swiping (to hide the actions behind the row): a drag and the drop line must not be clipped. */
+.row-wrap.is-swiping {
   overflow: hidden;
 }
 .row {
@@ -611,6 +614,7 @@ button:disabled {
   position: relative;
   z-index: 5;
   transition: none;
+  cursor: grabbing;
 }
 .is-dragging > .row,
 .row.is-dragging {
@@ -624,6 +628,29 @@ button:disabled {
   margin: -6px 0 3px;
   border-radius: 2px;
   background: var(--accent);
+  /* Above the dragged row, which usually sits right on top of it. */
+  position: relative;
+  z-index: 6;
+}
+
+/* Grip: a hint that rows can be dragged. Only on devices with a mouse; phones long-press. */
+.row__grip {
+  display: none;
+  flex: none;
+  align-self: center;
+  margin: 0 -6px 0 -4px;
+  color: var(--text-muted);
+  opacity: 0;
+  cursor: grab;
+  transition: opacity 0.15s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .row__grip {
+    display: block;
+  }
+  .row:hover > .row__grip {
+    opacity: 0.7;
+  }
 }
 
 /* Swipe actions (phone) */

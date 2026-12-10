@@ -31,7 +31,10 @@ export function useSortable(onDrop: (d: Drop) => void) {
   const [dropIndex, setDropIndex] = useState<number | null>(null);
   const state = useRef<{
     id: string;
+    /** Element that gets the pointer events (the row). */
     el: HTMLElement;
+    /** Element that moves (the [data-sort-id] wrapper, so nothing clips it). */
+    item: HTMLElement;
     startY: number;
     startX: number;
     pointerId: number;
@@ -49,7 +52,7 @@ export function useSortable(onDrop: (d: Drop) => void) {
     s.active = true;
     dragging = true;
     s.el.setPointerCapture(s.pointerId);
-    s.el.classList.add('is-dragging');
+    s.item.classList.add('is-dragging');
     setDragId(s.id);
     if (s.touch) navigator.vibrate?.(10);
   };
@@ -58,8 +61,8 @@ export function useSortable(onDrop: (d: Drop) => void) {
     const s = state.current;
     if (s) {
       clearTimeout(s.timer);
-      s.el.style.transform = '';
-      s.el.classList.remove('is-dragging');
+      s.item.style.transform = '';
+      s.item.classList.remove('is-dragging');
     }
     state.current = null;
     dragging = false;
@@ -83,6 +86,7 @@ export function useSortable(onDrop: (d: Drop) => void) {
       state.current = {
         id,
         el: e.currentTarget,
+        item: e.currentTarget.closest<HTMLElement>('[data-sort-id]') ?? e.currentTarget,
         startX: e.clientX,
         startY: e.clientY,
         pointerId: e.pointerId,
@@ -107,7 +111,7 @@ export function useSortable(onDrop: (d: Drop) => void) {
         }
         return;
       }
-      s.el.style.transform = `translateY(${dy}px)`;
+      s.item.style.transform = `translateY(${dy}px)`;
       const others = rows().filter((r) => r.dataset.sortId !== s.id);
       let idx = others.length;
       for (let i = 0; i < others.length; i++) {

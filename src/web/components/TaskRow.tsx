@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, CornerDownRight, Star } from 'lucide-react';
+import { ArrowRight, ChevronRight, CornerDownRight, GripVertical, Star } from 'lucide-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EntryDto, SpaceDto } from '../../shared/api';
@@ -179,6 +179,7 @@ function TaskRow({
           navigate({ entry: task.id });
         }}
       >
+        {!nested && <GripVertical className="row__grip" size={16} aria-hidden="true" />}
         <Checkbox
           status={task.status}
           label={task.body}

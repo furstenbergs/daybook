@@ -198,3 +198,12 @@ Requested after using the app: a mix of ticked and open tasks was hard to scan. 
 - It applies everywhere tasks are listed: today, carried over, past days, Upcoming and sub-tasks.
 - The browser re-sorts as well, so a ticked row moves straight away instead of waiting for the server.
 - Dragging an open task in among done ones leaves it last among the open ones.
+
+### 2026-12-10: Dragging rows is visible again
+
+The dragged row was clipped by its own wrapper (`overflow: hidden`, there for the swipe actions), so it seemed to slide behind the other rows, and the drop line was clipped the same way.
+
+- Wrappers now clip only while swiping. The drag moves the whole wrapper, which sits above the other rows.
+- The drop line is drawn above the dragged row.
+- A grip (⋮⋮) shows on hover, on devices with a mouse only. Phones still use long-press.
+- The desktop drag test checks the dragged row and drop line mid-drag.
