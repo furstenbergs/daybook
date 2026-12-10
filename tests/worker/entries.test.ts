@@ -224,6 +224,20 @@ describe('entries', () => {
     expect(noteUnderNote.status).toBe(400);
   });
 
+  it('lists done and dropped tasks after open ones, and back in place when reopened', async () => {
+    const u = await user('sink@example.com');
+    const a = await u.add('A');
+    const b = await u.add('B');
+    await u.add('C');
+    const order = async () => (await u.day()).tasks.map((x) => x.body);
+
+    await u.patch(`/entries/${a.id}`, { status: 'done' });
+    await u.patch(`/entries/${b.id}`, { status: 'dropped' });
+    expect(await order()).toEqual(['C', 'A', 'B']);
+    await u.patch(`/entries/${a.id}`, { status: 'open' });
+    expect(await order()).toEqual(['A', 'C', 'B']);
+  });
+
   it('reorders, nests and outdents with move', async () => {
     const u = await user('move@example.com');
     const a = await u.add('A');

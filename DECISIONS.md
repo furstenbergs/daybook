@@ -189,3 +189,12 @@ Decided with you: weather for **today** with an **hourly detail**; the place is 
 
 - **Appearance is only in Settings now.** The sidebar no longer has it, which leaves it calmer than the desktop mockup.
 - **The weather chip sits on the "Year · Week" line** under the date (centred on phones), instead of on its own row. The hourly panel opens full width below. The separate snapshot strip is gone; future snapshot chips (Home Assistant, calendar) will join the same line.
+
+### 2026-12-10: Done tasks sink to the bottom
+
+Requested after using the app: a mix of ticked and open tasks was hard to scan. **Task order is now open/doing first, then done/dropped; within each group important first, then manual order.** This replaces the first "Ordering" bullet in the M2 notes.
+
+- It's only a sort rule (`src/shared/order.ts`, used by the server and by `TaskList`). Ticking doesn't change `position`, so unticking puts a task back where it was.
+- It applies everywhere tasks are listed: today, carried over, past days, Upcoming and sub-tasks.
+- The browser re-sorts as well, so a ticked row moves straight away instead of waiting for the server.
+- Dragging an open task in among done ones leaves it last among the open ones.

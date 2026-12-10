@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EntryDto, SpaceDto } from '../../shared/api';
 import { addDays, daysBetween } from '../../shared/date';
+import { compareTasks } from '../../shared/order';
 import { formatTime, useRelativeDay } from '../lib/format';
 import { clickSuppressed, useSortable, useSwipe } from '../lib/gestures';
 import { usePatchEntry } from '../lib/queries';
@@ -52,9 +53,11 @@ export function TaskList({
   const { listRef, handlers, dropIndex, dragId } = useSortable((d) =>
     ctx.onReorder(d.id, d.afterId, d.beforeId),
   );
+  // Re-sort here too, so a tick or star moves the row before the server answers.
+  const sorted = [...tasks].sort(compareTasks);
   return (
     <div ref={listRef} className={nested ? 'subtask-list' : 'task-list'}>
-      {tasks.map((task, i) => (
+      {sorted.map((task, i) => (
         <TaskRow
           key={task.id}
           task={task}
@@ -62,7 +65,7 @@ export function TaskList({
           nested={nested}
           sortHandlers={handlers(task.id)}
           dropBefore={
-            dragId !== null && dragId !== task.id && dropIndex === indexWithout(tasks, dragId, i)
+            dragId !== null && dragId !== task.id && dropIndex === indexWithout(sorted, dragId, i)
           }
         />
       ))}

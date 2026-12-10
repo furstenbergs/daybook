@@ -15,6 +15,7 @@ import {
   type UpcomingDto,
 } from '../../shared/api';
 import { addDays, timeIn, todayIn } from '../../shared/date';
+import { compareTasks } from '../../shared/order';
 import { extractTags } from '../../shared/parse';
 import { entries, entryEvents, entryTags, tags, type User } from '../db/schema';
 import type { Db } from '../env';
@@ -102,13 +103,6 @@ export function rowToDto(r: EntryRow): EntryDto {
     children: [],
   };
 }
-
-const byPosition = (a: EntryDto, b: EntryDto) =>
-  a.position < b.position ? -1 : a.position > b.position ? 1 : 0;
-
-/** Tasks: important first, then manual order. */
-export const compareTasks = (a: EntryDto, b: EntryDto) =>
-  Number(b.important) - Number(a.important) || byPosition(a, b);
 
 /** Children: sub-tasks (manual order) before notes (oldest first). */
 function compareChildren(a: EntryDto, b: EntryDto) {
