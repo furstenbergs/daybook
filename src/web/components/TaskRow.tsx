@@ -155,7 +155,10 @@ function TaskRow({
             className="visually-hidden"
             tabIndex={-1}
             aria-label={t('task.pickDay')}
-            onChange={(e) => reschedule(e.target.value)}
+            onChange={(e) => {
+              e.currentTarget.blur(); // Safari keeps its date popup open until blur
+              reschedule(e.target.value);
+            }}
           />
         </div>
       )}

@@ -160,7 +160,10 @@ function PanelBody({
               tabIndex={-1}
               aria-label={t('detail.plannedLabel')}
               value={entry.plannedDay}
-              onChange={(e) => e.target.value && set({ plannedDay: e.target.value })}
+              onChange={(e) => {
+                e.currentTarget.blur(); // Safari keeps its date popup open until blur
+                if (e.target.value) set({ plannedDay: e.target.value });
+              }}
             />
           </>
         )}

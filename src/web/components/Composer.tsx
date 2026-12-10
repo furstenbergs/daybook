@@ -228,7 +228,10 @@ export function Composer({ kind, day, today, timezone, spaces, filter, onClose }
               tabIndex={-1}
               aria-label={t('detail.plannedLabel')}
               value={plannedDay}
-              onChange={(e) => e.target.value && setPlanned(e.target.value)}
+              onChange={(e) => {
+                e.currentTarget.blur(); // Safari keeps its date popup open until blur
+                if (e.target.value) setPlanned(e.target.value);
+              }}
             />
           </fieldset>
         )}
