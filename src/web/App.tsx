@@ -6,6 +6,7 @@ import { DetailPanel } from './components/DetailPanel';
 import { FOCUS_SEARCH, SearchPage } from './components/SearchPage';
 import { SettingsPage } from './components/SettingsPage';
 import { Sidebar } from './components/Sidebar';
+import { SomedayPage } from './components/SomedayPage';
 import { UpcomingPage } from './components/UpcomingPage';
 import { applyLocale } from './i18n';
 import { useDay, useMe, useSpaces } from './lib/queries';
@@ -113,6 +114,13 @@ export function App() {
         <SettingsPage me={me.data} spaces={spaceList} />
       ) : route.view === 'search' ? (
         <SearchPage me={me.data} spaces={spaceList} filter={route.spaces} search={route.search} />
+      ) : route.view === 'someday' ? (
+        <SomedayPage
+          me={me.data}
+          spaces={spaceList}
+          filter={route.spaces}
+          selectedId={route.entry}
+        />
       ) : route.view === 'upcoming' ? (
         <UpcomingPage
           me={me.data}

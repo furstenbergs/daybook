@@ -13,6 +13,7 @@ import type {
   PatchMe,
   PatchSpace,
   SearchDto,
+  SomedayDto,
   SpaceDto,
   TagDto,
   UpcomingDto,
@@ -96,6 +97,9 @@ export const usePlaces = (q: string) =>
 export const useUpcoming = () =>
   useQuery({ queryKey: ['upcoming'], queryFn: () => api<UpcomingDto>('/upcoming?days=30') });
 
+export const useSomeday = () =>
+  useQuery({ queryKey: ['someday'], queryFn: () => api<SomedayDto>('/someday') });
+
 export const useEntry = (id: string | null) =>
   useQuery({
     queryKey: ['entry', id],
@@ -138,6 +142,7 @@ function useEntryMutation<V>(
       void qc.invalidateQueries({ queryKey: ['day'] });
       void qc.invalidateQueries({ queryKey: ['entry'] });
       void qc.invalidateQueries({ queryKey: ['upcoming'] });
+      void qc.invalidateQueries({ queryKey: ['someday'] });
       void qc.invalidateQueries({ queryKey: ['search'] });
       void qc.invalidateQueries({ queryKey: ['tags'] });
       // Entry counts per space (settings).
@@ -163,7 +168,8 @@ export function useCreateEntry() {
         body: input.body,
         status: isTask ? 'open' : null,
         originDay: input.day,
-        plannedDay: isTask && !input.parentId ? (input.plannedDay ?? input.day) : null,
+        plannedDay:
+          isTask && !input.parentId && !input.someday ? (input.plannedDay ?? input.day) : null,
         time: input.time ?? null,
         position: '￿',
         important: Boolean(input.important),
@@ -172,6 +178,7 @@ export function useCreateEntry() {
         createdAt: now,
         updatedAt: now,
         doingSince: null,
+        somedaySince: null,
         carried: false,
         departed: null,
         children: [],
@@ -201,8 +208,8 @@ export function usePatchEntry() {
     ({ id, patch }: { id: string; patch: PatchEntry }) =>
       api<EntryDetailDto>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
     (day, { id, patch }) => {
-      // Rescheduled away from this day: drop it from the list.
-      if (patch.plannedDay && patch.plannedDay !== day.day) {
+      // Rescheduled away from this day (or to Someday): drop it from the list.
+      if (patch.plannedDay !== undefined && patch.plannedDay !== day.day) {
         const top = [...day.carried, ...day.tasks].some((t) => t.id === id);
         if (top) return removeFromDay(day, id);
       }
@@ -261,7 +268,7 @@ function useSpaceMutation<V>(fn: (v: V) => Promise<unknown>) {
   return useMutation({
     mutationFn: fn,
     onSettled: () => {
-      for (const key of ['spaces', 'day', 'upcoming', 'search', 'tags', 'entry']) {
+      for (const key of ['spaces', 'day', 'upcoming', 'someday', 'search', 'tags', 'entry']) {
         void qc.invalidateQueries({ queryKey: [key] });
       }
     },

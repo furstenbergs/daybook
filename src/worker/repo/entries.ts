@@ -12,6 +12,7 @@ import {
   MAX_TASK_DEPTH,
   type MoveEntry,
   type PatchEntry,
+  type SomedayDto,
   type UpcomingDto,
 } from '../../shared/api';
 import { addDays, timeIn, todayIn } from '../../shared/date';
@@ -49,6 +50,7 @@ type RawRow = {
   created_at: string;
   updated_at: string;
   doing_since: string | null;
+  someday_since: string | null;
   depth: number;
   carried_in?: number;
   departed_kind?: 'carried' | 'rescheduled' | 'planned' | null;
@@ -73,9 +75,10 @@ function rawToDto(r: RawRow): EntryDto {
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     doingSince: r.doing_since,
+    somedaySince: r.someday_since,
     carried: Boolean(r.carried_in),
-    departed:
-      r.departed_kind && r.departed_to ? { kind: r.departed_kind, to: r.departed_to } : null,
+    // departed_to '' or null = moved to Someday.
+    departed: r.departed_kind ? { kind: r.departed_kind, to: r.departed_to || null } : null,
     children: [],
   };
 }
@@ -98,6 +101,7 @@ export function rowToDto(r: EntryRow): EntryDto {
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
     doingSince: null,
+    somedaySince: null,
     carried: false,
     departed: null,
     children: [],
@@ -128,6 +132,14 @@ const DOING_SINCE = sql`CASE WHEN tree.status = 'doing' THEN (
   WHERE ev.entry_id = tree.id AND ev.kind = 'status' AND ev.to_value = 'doing'
 ) END AS doing_since`;
 
+/** Top-level task without a day: the local day it last went to Someday. */
+const SOMEDAY_SINCE = sql`CASE WHEN tree.parent_id IS NULL AND tree.type = 'task'
+  AND tree.planned_day IS NULL THEN coalesce((
+    SELECT ev.day FROM entry_events ev
+    WHERE ev.entry_id = tree.id AND ev.kind IN ('created', 'rescheduled') AND ev.to_value IS NULL
+    ORDER BY ev.at DESC LIMIT 1
+  ), tree.origin_day) END AS someday_since`;
+
 /**
  * Rows matching `rootWhere` (alias e) plus all their non-deleted descendants.
  * `extra` adds computed columns over `tree`.
@@ -140,12 +152,16 @@ async function selectTrees(db: Db, rootWhere: SQL, extra: SQL = sql``): Promise<
       SELECT c.*, tree.depth + 1 FROM entries c JOIN tree ON c.parent_id = tree.id
       WHERE c.deleted_at IS NULL AND tree.depth < 6
     )
-    SELECT tree.*, ${DOING_SINCE} ${extra} FROM tree`);
+    SELECT tree.*, ${DOING_SINCE}, ${SOMEDAY_SINCE} ${extra} FROM tree`);
 }
 
-/** The first carried/rescheduled event that took a task away from `day`. */
+/**
+ * The first carried/rescheduled event that took a task away from `day`.
+ * A move to Someday has no to_value; it comes back as '' to tell it apart
+ * from "no such event".
+ */
 const leftDay = (day: string, col: 'kind' | 'to_value') => sql`(
-  SELECT ev.${sql.raw(col)} FROM entry_events ev
+  SELECT ${col === 'kind' ? sql`ev.kind` : sql`coalesce(ev.to_value, '')`} FROM entry_events ev
   WHERE ev.entry_id = tree.id AND ev.kind IN ('carried', 'rescheduled') AND ev.from_value = ${day}
   ORDER BY ev.at LIMIT 1
 )`;
@@ -225,6 +241,17 @@ export async function getUpcoming(db: Db, user: User, days: number): Promise<Upc
     (a, b) => (a.plannedDay ?? '').localeCompare(b.plannedDay ?? '') || compareTasks(a, b),
   );
   return { today, tasks };
+}
+
+// ---------- Someday ----------
+
+/** Top-level tasks without a day (the Someday list). */
+export async function getSomeday(db: Db, user: User): Promise<SomedayDto> {
+  const rows = await selectTrees(
+    db,
+    sql`e.parent_id IS NULL AND e.type = 'task' AND e.planned_day IS NULL AND ${memberSpaces(user.id)}`,
+  );
+  return { today: todayIn(user.timezone), tasks: buildTree(rows.map(rawToDto)).sort(compareTasks) };
 }
 
 // ---------- Detail ----------
@@ -321,13 +348,14 @@ async function subtreeIds(db: Db, id: string): Promise<{ id: string; body: strin
 /** Where a new or moved entry sits among siblings. */
 type SiblingScope =
   | { parentId: string }
-  | { topLevelTasksOn: string; userId: string }
+  /** null = the Someday list. */
+  | { topLevelTasksOn: string | null; userId: string }
   | { topLevelNotesOn: string; userId: string };
 
 function siblingWhere(scope: SiblingScope): SQL {
   if ('parentId' in scope) return sql`e.parent_id = ${scope.parentId}`;
   if ('topLevelTasksOn' in scope) {
-    return sql`e.parent_id IS NULL AND e.type = 'task' AND e.planned_day = ${scope.topLevelTasksOn} AND ${memberSpaces(scope.userId)}`;
+    return sql`e.parent_id IS NULL AND e.type = 'task' AND e.planned_day IS ${scope.topLevelTasksOn} AND ${memberSpaces(scope.userId)}`;
   }
   return sql`e.parent_id IS NULL AND e.type IN ('note', 'log') AND e.origin_day = ${scope.topLevelNotesOn} AND ${memberSpaces(scope.userId)}`;
 }
@@ -478,7 +506,8 @@ export async function createEntry(
 
   const isTask = input.type === 'task';
   const topLevel = !parent;
-  const requestedDay = isTask && topLevel ? (input.plannedDay ?? input.day) : null;
+  const someday = isTask && topLevel && Boolean(input.someday);
+  const requestedDay = isTask && topLevel && !someday ? (input.plannedDay ?? input.day) : null;
   // Written on a past page and still open: carried to today right away.
   const carry = requestedDay !== null && requestedDay < today;
   const plannedDay = carry ? today : requestedDay;
@@ -491,7 +520,7 @@ export async function createEntry(
   const scope: SiblingScope = parent
     ? { parentId: parent.id }
     : isTask
-      ? { topLevelTasksOn: plannedDay as string, userId: user.id }
+      ? { topLevelTasksOn: plannedDay, userId: user.id }
       : { topLevelNotesOn: originDay, userId: user.id };
 
   const row: EntryRow = {
@@ -583,7 +612,13 @@ export async function updateEntry(
   // ticking off on yesterday's page what was carried to today).
   const closing = set.status === 'done' || set.status === 'dropped';
   const today = todayIn(user.timezone);
-  if (
+  const plannedNow = set.plannedDay !== undefined ? set.plannedDay : entry.plannedDay;
+  if (closing && isTask && !entry.parentId && plannedNow === null) {
+    // Finished from the Someday list: it was done today, so it goes on today's page.
+    set.plannedDay = today;
+    set.position = await positionAtEnd(db, { topLevelTasksOn: today, userId: user.id }, id);
+    stmts.push(event(db, user, id, 'rescheduled', null, today));
+  } else if (
     closing &&
     patch.onDay &&
     patch.onDay < today &&
@@ -682,10 +717,10 @@ export async function moveEntry(
     set.parentId = null;
     if (entry.type === 'task') {
       // Outdenting to the top: take the day of the task it was under.
+      // A root without a day is in Someday, so the outdented task stays there too.
       const line = await lineage(db, id);
-      const rootDay = line.at(-1)?.planned_day ?? entry.plannedDay ?? entry.originDay;
-      set.plannedDay = entry.parentId ? rootDay : entry.plannedDay;
-      scope = { topLevelTasksOn: set.plannedDay as string, userId: user.id };
+      set.plannedDay = entry.parentId ? (line.at(-1)?.planned_day ?? null) : entry.plannedDay;
+      scope = { topLevelTasksOn: set.plannedDay ?? null, userId: user.id };
     } else {
       scope = { topLevelNotesOn: entry.originDay, userId: user.id };
     }

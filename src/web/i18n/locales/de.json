@@ -90,7 +90,11 @@
       "carried": "übertragen → {{day}}",
       "rescheduled": "verschoben → {{day}}",
       "planned": "geplant für {{day}}"
-    }
+    },
+    "today": "Heute",
+    "somedayAge_zero": "heute hinzugefügt",
+    "somedayAge_one": "seit {{count}} Tag in Irgendwann",
+    "somedayAge_other": "seit {{count}} Tagen in Irgendwann"
   },
   "detail": {
     "close": "Schliessen",
@@ -113,7 +117,13 @@
     "confirmDeleteYes": "Ja, löschen",
     "readOnly": "Du kannst diesen Bereich ansehen, aber nicht bearbeiten.",
     "maxDepth": "Unteraufgaben sind bis zu 3 Ebenen tief möglich.",
-    "open": "Details öffnen"
+    "open": "Details öffnen",
+    "pickDay": "Tag wählen",
+    "toSomeday": "Nach Irgendwann",
+    "doToday": "Heute erledigen",
+    "somedaySince_zero": "Seit heute in Irgendwann",
+    "somedaySince_one": "Seit {{day}} in Irgendwann · {{count}} Tag",
+    "somedaySince_other": "Seit {{day}} in Irgendwann · {{count}} Tagen"
   },
   "event": {
     "created": "Erstellt",
@@ -132,6 +142,14 @@
     "empty": "Für die nächsten 30 Tage ist nichts geplant. Mit >Datum planst du eine Aufgabe.",
     "link_one": "Demnächst · {{count}} Aufgabe in den nächsten 30 Tagen",
     "link_other": "Demnächst · {{count}} Aufgaben in den nächsten 30 Tagen"
+  },
+  "someday": {
+    "title": "Irgendwann",
+    "subtitle": "Aufgaben ohne Tag. Sie bleiben hier, bis du sie einplanst.",
+    "empty": "Hier ist nichts. Verschiebe eine Aufgabe in den Details oder per Wischen nach links hierher, oder schreib >irgendwann dazu.",
+    "link_one": "Irgendwann · {{count}} Aufgabe",
+    "link_other": "Irgendwann · {{count}} Aufgaben",
+    "swipeHint": "Nach links wischen zum Einplanen, nach rechts zum Erledigen"
   },
   "followUp": {
     "title": "Nachverfolgung",

@@ -211,3 +211,24 @@ The dragged row was clipped by its own wrapper (`overflow: hidden`, there for th
 ### 2026-12-10: Ticking doesn't scroll the page
 
 When a ticked task sank, the browser's scroll anchoring moved the page by one row to follow the rows that shifted. Task lists now have `overflow-anchor: none`, so the page stays where it is and only the row moves. `tests/e2e/tick-scroll.desktop.spec.ts` covers it.
+
+### 2026-12-11: Someday list
+
+Requested after using the app: tasks with no real due date and low priority were carried over every day and filled the daily list. This builds the "someday" list from SPEC.md §4 ("Not in the MVP"). Decided with you: it's called **Someday / Irgendwann**, it **shows how long each task has been there**, and there's **no bulk move** for now.
+
+- **Data:** a Someday task is a top-level task with `planned_day = NULL`. No migration was needed. Rollover only touches tasks planned before today, so these are never carried.
+- **API:**
+  - `GET /api/someday` returns those tasks with their sub-tasks, in manual order.
+  - `POST /api/entries { someday: true }` creates one.
+  - `PATCH /api/entries/:id { plannedDay: null }` moves a task there, and a day moves it back. Both write a `rescheduled` event, with `to_value` / `from_value` NULL standing for Someday.
+- **How long it's been there:** each Someday task has `somedaySince`, the local day of its last move there (its `created` or `rescheduled` event with no `to_value`). If there's no such event, it's the day the task was written. The list shows "12 days in Someday"; the detail panel shows "In Someday since 29 Nov · 12 days".
+- **Ticking a Someday task done (or dropped) puts it on today's page.** It was finished today, and the list holds only open work. A `rescheduled` event records the move.
+- **Where it's used:**
+  - A **Someday page** at `/someday`, listed in the sidebar under Upcoming with a count. Today's page has a "Someday · N tasks" link next to the Upcoming link, which is how phones reach it. The page has "+ New task" (Someday is the default there), drag to reorder, and swipe left for Today / Pick day.
+  - **Day pages:** swiping left now offers Tomorrow / Someday / Pick day.
+  - **Detail panel:** "Move to Someday" for a task with a day; "Do today" or "Pick a day" for a Someday task.
+  - **Composer:** a Someday chip next to Today / Tomorrow, and `>someday` / `>irgendwann` in the text.
+  - **Past pages** mark a task that left for Someday as "moved → Someday", or "planned for Someday" if it was written there straight into Someday.
+  - **Outdenting** a sub-task of a Someday task keeps it in Someday.
+- **Search:** Someday tasks have no day (`day: null`). They're grouped under "Someday" after the dated results and open on the Someday page.
+- **Markdown export:** Someday tasks go into `daybook/someday.md` instead of a day file.

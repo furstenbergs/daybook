@@ -662,7 +662,6 @@ button:disabled {
   position: absolute;
   inset: 0 0 0 auto;
   display: flex;
-  width: 192px;
 }
 .row-wrap:not(.is-swiping) > .swipe-actions {
   visibility: hidden;
@@ -679,6 +678,10 @@ button:disabled {
 .swipe-actions__pick {
   background: var(--inverse-bg);
   color: var(--inverse-text);
+}
+.swipe-actions__someday {
+  background: var(--surface-muted);
+  color: var(--text);
 }
 .swipe-hint {
   margin: 10px 8px 0;
@@ -1068,8 +1071,14 @@ textarea.detail__title {
   text-transform: inherit;
   color: inherit;
 }
-.upcoming .day-nav .button {
+.upcoming .day-nav .button,
+.someday .day-nav .button {
   padding-left: 8px;
+}
+.day-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
 }
 .follow-link {
   display: flex;
@@ -1092,11 +1101,13 @@ textarea.detail__title {
 }
 
 @media (max-width: 860px) {
-  .upcoming .day-nav {
+  .upcoming .day-nav,
+  .someday .day-nav {
     position: static;
     pointer-events: auto;
   }
-  .upcoming .day-head {
+  .upcoming .day-head,
+  .someday .day-head {
     margin: 12px 0 16px;
     text-align: left;
   }

@@ -1,10 +1,18 @@
-import { CalendarRange, ChevronLeft, ChevronRight, Plus, Search, Settings } from 'lucide-react';
+import {
+  CalendarRange,
+  ChevronLeft,
+  ChevronRight,
+  Inbox,
+  Plus,
+  Search,
+  Settings,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
 import type { EntryType } from '../../shared/constants';
 import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
-import { useMoveEntry, useUpcoming } from '../lib/queries';
+import { useMoveEntry, useSomeday, useUpcoming } from '../lib/queries';
 import { emptySearch, navigate } from '../lib/router';
 import { allRoots, findEntry } from '../lib/tree';
 import { Composer } from './Composer';
@@ -39,6 +47,8 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
   const departed = data?.departed.filter(inFilter) ?? [];
   const upcoming = useUpcoming();
   const upcomingCount = upcoming.data?.tasks.filter(inFilter).length ?? 0;
+  const someday = useSomeday();
+  const somedayCount = someday.data?.tasks.filter(inFilter).length ?? 0;
   const notes = data?.notes.filter(inFilter) ?? [];
   const done = tasks.filter((x) => x.status === 'done').length;
   const spaceMap = new Map(spaces.map((s) => [s.id, s]));
@@ -219,15 +229,29 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
         {tasks.length + carried.length > 0 && (
           <p className="swipe-hint only-narrow">{t('task.swipeHint')}</p>
         )}
-        {isToday && upcomingCount > 0 && (
-          <button
-            type="button"
-            className="upcoming-link"
-            onClick={() => navigate({ view: 'upcoming', entry: null })}
-          >
-            <CalendarRange size={16} aria-hidden="true" />
-            {t('upcoming.link', { count: upcomingCount })}
-          </button>
+        {isToday && upcomingCount + somedayCount > 0 && (
+          <div className="day-links">
+            {upcomingCount > 0 && (
+              <button
+                type="button"
+                className="upcoming-link"
+                onClick={() => navigate({ view: 'upcoming', entry: null })}
+              >
+                <CalendarRange size={16} aria-hidden="true" />
+                {t('upcoming.link', { count: upcomingCount })}
+              </button>
+            )}
+            {somedayCount > 0 && (
+              <button
+                type="button"
+                className="upcoming-link"
+                onClick={() => navigate({ view: 'someday', entry: null })}
+              >
+                <Inbox size={16} aria-hidden="true" />
+                {t('someday.link', { count: somedayCount })}
+              </button>
+            )}
+          </div>
         )}
       </section>
 

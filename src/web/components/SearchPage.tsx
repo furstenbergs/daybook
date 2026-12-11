@@ -96,7 +96,8 @@ export function SearchPage({ me, spaces, filter, search }: Props) {
   const set = (patch: Partial<SearchState>) =>
     navigate({ search: { ...search, ...patch } }, { replace: true });
 
-  const groups = new Map<string, SearchResult[]>();
+  // Key null = Someday (tasks without a day).
+  const groups = new Map<string | null, SearchResult[]>();
   // With nothing to search, show no results (not the previous ones kept as placeholder).
   const shown = hasQuery ? (results.data?.results ?? []) : [];
   for (const r of shown) groups.set(r.day, [...(groups.get(r.day) ?? []), r]);
@@ -222,15 +223,17 @@ export function SearchPage({ me, spaces, filter, search }: Props) {
       )}
       <div aria-live="polite" aria-busy={results.isFetching}>
         {[...groups].map(([day, list]) => (
-          <section key={day} className="day-section">
+          <section key={day ?? 'someday'} className="day-section">
             <h2 className="section-title">
-              {formatDay(day, i18n.language, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
-              {/\d/.test(relDay(day)) ? '' : ` · ${relDay(day)}`}
+              {day === null
+                ? t('someday.title')
+                : formatDay(day, i18n.language, {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+              {day === null || /\d/.test(relDay(day)) ? '' : ` · ${relDay(day)}`}
             </h2>
             <ul className="results">
               {list.map((r) => {
@@ -241,11 +244,13 @@ export function SearchPage({ me, spaces, filter, search }: Props) {
                       type="button"
                       className={`result ${r.status === 'done' || r.status === 'dropped' ? 'is-done' : ''}`}
                       onClick={() =>
-                        navigate({
-                          view: 'day',
-                          day: r.day === me.today ? null : r.day,
-                          entry: r.id,
-                        })
+                        r.day === null
+                          ? navigate({ view: 'someday', entry: r.id })
+                          : navigate({
+                              view: 'day',
+                              day: r.day === me.today ? null : r.day,
+                              entry: r.id,
+                            })
                       }
                     >
                       <span className="result__icon">

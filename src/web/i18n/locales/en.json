@@ -90,7 +90,11 @@
       "carried": "carried → {{day}}",
       "rescheduled": "moved → {{day}}",
       "planned": "planned for {{day}}"
-    }
+    },
+    "today": "Today",
+    "somedayAge_zero": "added today",
+    "somedayAge_one": "{{count}} day in Someday",
+    "somedayAge_other": "{{count}} days in Someday"
   },
   "detail": {
     "close": "Close",
@@ -113,7 +117,13 @@
     "confirmDeleteYes": "Yes, delete",
     "readOnly": "You can view but not edit this space.",
     "maxDepth": "Sub-tasks nest up to 3 levels.",
-    "open": "Open details"
+    "open": "Open details",
+    "pickDay": "Pick a day",
+    "toSomeday": "Move to Someday",
+    "doToday": "Do today",
+    "somedaySince_zero": "In Someday since today",
+    "somedaySince_one": "In Someday since {{day}} · {{count}} day",
+    "somedaySince_other": "In Someday since {{day}} · {{count}} days"
   },
   "event": {
     "created": "Created",
@@ -132,6 +142,14 @@
     "empty": "Nothing planned for the next 30 days. Add a task with >date to plan it.",
     "link_one": "Upcoming · {{count}} task in the next 30 days",
     "link_other": "Upcoming · {{count}} tasks in the next 30 days"
+  },
+  "someday": {
+    "title": "Someday",
+    "subtitle": "Tasks without a day. They stay here until you plan them.",
+    "empty": "Nothing here. Move a task here from its details, by swiping left, or add one with >someday.",
+    "link_one": "Someday · {{count}} task",
+    "link_other": "Someday · {{count}} tasks",
+    "swipeHint": "Swipe left to plan a task, right to finish it"
   },
   "followUp": {
     "title": "Follow-up",

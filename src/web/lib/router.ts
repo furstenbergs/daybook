@@ -4,11 +4,12 @@ import { type Day, isValidDay } from '../../shared/date';
 // Minimal URL state, no router dependency:
 //   /                      today        /day/YYYY-MM-DD  another day
 //   /upcoming              next 30 days /search          search (q, tags, type, status, from, to)
+//   /someday               tasks without a day
 //   /settings              settings
 //   ?e=<entry>             open detail panel
 //   ?s=<space,space>       space filter (all views)
 
-export type View = 'day' | 'upcoming' | 'search' | 'settings';
+export type View = 'day' | 'upcoming' | 'someday' | 'search' | 'settings';
 
 export type SearchState = {
   q: string;
@@ -44,11 +45,13 @@ function read(): Route {
   const q = new URLSearchParams(location.search);
   const view: View = /^\/upcoming\/?$/.test(path)
     ? 'upcoming'
-    : /^\/search\/?$/.test(path)
-      ? 'search'
-      : /^\/settings\/?$/.test(path)
-        ? 'settings'
-        : 'day';
+    : /^\/someday\/?$/.test(path)
+      ? 'someday'
+      : /^\/search\/?$/.test(path)
+        ? 'search'
+        : /^\/settings\/?$/.test(path)
+          ? 'settings'
+          : 'day';
   return {
     view,
     day: m && isValidDay(m[1] as string) ? (m[1] as string) : null,
@@ -103,13 +106,15 @@ export function routeUrl(next: Route): string {
   const path =
     next.view === 'upcoming'
       ? '/upcoming'
-      : next.view === 'search'
-        ? '/search'
-        : next.view === 'settings'
-          ? '/settings'
-          : next.day
-            ? `/day/${next.day}`
-            : '/';
+      : next.view === 'someday'
+        ? '/someday'
+        : next.view === 'search'
+          ? '/search'
+          : next.view === 'settings'
+            ? '/settings'
+            : next.day
+              ? `/day/${next.day}`
+              : '/';
   return `${path}${qs ? `?${qs}` : ''}`;
 }
 

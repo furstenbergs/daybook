@@ -1,10 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import { addDays, type Day, formatDay, intlLocale } from '../../shared/date';
 
-/** "Today" / "Tomorrow" / "Yesterday" or a short date like "Thu 3 Dec" (year added if not this year). */
+/**
+ * "Today" / "Tomorrow" / "Yesterday" or a short date like "Thu 3 Dec" (year
+ * added if not this year). null (a task without a day) is "Someday".
+ */
 export function useRelativeDay(today: Day) {
   const { t, i18n } = useTranslation();
-  return (day: Day) => {
+  return (day: Day | null) => {
+    if (day === null) return t('someday.title');
     if (day === today) return t('day.today');
     if (day === addDays(today, 1)) return t('day.tomorrow');
     if (day === addDays(today, -1)) return t('day.yesterday');

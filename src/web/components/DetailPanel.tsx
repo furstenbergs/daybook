@@ -1,9 +1,9 @@
-import { CalendarDays, CornerDownRight, Pencil, Star, Trash2, X } from 'lucide-react';
+import { CalendarDays, CornerDownRight, Inbox, Pencil, Star, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { EntryDetailDto, EntryDto, EventDto, Me, SpaceDto } from '../../shared/api';
 import { MAX_TASK_DEPTH, STATUSES, type Status } from '../../shared/constants';
-import { addDays, formatDay } from '../../shared/date';
+import { addDays, daysBetween, formatDay } from '../../shared/date';
 import { extractTags } from '../../shared/parse';
 import { formatTime, useRelativeDay } from '../lib/format';
 import {
@@ -142,7 +142,7 @@ function PanelBody({
             </select>
           </label>
         )}
-        {isTask && !entry.parentId && entry.plannedDay && (
+        {isTask && !entry.parentId && (
           <>
             <button
               type="button"
@@ -151,7 +151,9 @@ function PanelBody({
               onClick={() => dateRef.current?.showPicker?.()}
             >
               <CalendarDays size={14} aria-hidden="true" />
-              {t('detail.planned', { day: relDay(entry.plannedDay) })}
+              {entry.plannedDay
+                ? t('detail.planned', { day: relDay(entry.plannedDay) })
+                : t('detail.pickDay')}
             </button>
             <input
               ref={dateRef}
@@ -159,12 +161,32 @@ function PanelBody({
               className="visually-hidden"
               tabIndex={-1}
               aria-label={t('detail.plannedLabel')}
-              value={entry.plannedDay}
+              value={entry.plannedDay ?? ''}
               onChange={(e) => {
                 e.currentTarget.blur(); // Safari keeps its date popup open until blur
                 if (e.target.value) set({ plannedDay: e.target.value });
               }}
             />
+            {entry.plannedDay ? (
+              <button
+                type="button"
+                className="chip"
+                disabled={!canEdit}
+                onClick={() => set({ plannedDay: null })}
+              >
+                <Inbox size={14} aria-hidden="true" />
+                {t('detail.toSomeday')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="chip"
+                disabled={!canEdit}
+                onClick={() => set({ plannedDay: me.today })}
+              >
+                {t('detail.doToday')}
+              </button>
+            )}
           </>
         )}
         {isTask && (
@@ -209,6 +231,16 @@ function PanelBody({
           </label>
         )}
       </div>
+
+      {entry.somedaySince && (
+        <p className="muted small">
+          <Inbox size={14} aria-hidden="true" className="row__meta-icon" />{' '}
+          {t('detail.somedaySince', {
+            day: relDay(entry.somedaySince),
+            count: daysBetween(entry.somedaySince, me.today),
+          })}
+        </p>
+      )}
 
       {tags.length > 0 && (
         <div className="detail__tags">
@@ -361,8 +393,8 @@ function PanelBody({
                       to:
                         ev.kind === 'status'
                           ? t(`status.${ev.toValue}`)
-                          : ev.toValue && /^\d{4}-\d{2}-\d{2}$/.test(ev.toValue)
-                            ? relDay(ev.toValue)
+                          : ev.kind === 'rescheduled'
+                            ? relDay(ev.toValue) // null = Someday
                             : ev.toValue,
                     })}
                   </strong>

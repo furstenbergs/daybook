@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, Star, X } from 'lucide-react';
+import { CalendarDays, Clock, Inbox, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SpaceDto } from '../../shared/api';
@@ -10,6 +10,10 @@ import { useCreateEntry } from '../lib/queries';
 
 const SPACE_KEY = 'daybook.space';
 
+/** A day, or no day (the Someday list). */
+const SOMEDAY = 'someday';
+type Plan = Day | typeof SOMEDAY;
+
 type Props = {
   kind: EntryType;
   /** The day page this is written on. */
@@ -19,6 +23,8 @@ type Props = {
   spaces: SpaceDto[];
   /** Space filter in effect; with exactly one space, new entries go there. */
   filter: string[];
+  /** Tasks go to Someday unless another day is picked (the Someday page). */
+  someday?: boolean;
   onClose: () => void;
 };
 
@@ -29,7 +35,7 @@ type Props = {
  * The optional syntax (#tag, >date, trailing !, leading HH:MM for logs) still
  * works and shows as chips.
  */
-export function Composer({ kind, day, today, timezone, spaces, filter, onClose }: Props) {
+export function Composer({ kind, day, today, timezone, spaces, filter, someday, onClose }: Props) {
   const { t } = useTranslation();
   const relDay = useRelativeDay(today);
   const create = useCreateEntry();
@@ -37,7 +43,7 @@ export function Composer({ kind, day, today, timezone, spaces, filter, onClose }
   const dateRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [time, setTime] = useState(() => timeIn(timezone));
-  const [planned, setPlanned] = useState<Day | null>(null);
+  const [planned, setPlanned] = useState<Plan | null>(null);
 
   const active = spaces.filter((s) => !s.archivedAt && s.role !== 'viewer');
   const [spaceId, setSpaceId] = useState<string>(() => {
@@ -49,7 +55,11 @@ export function Composer({ kind, day, today, timezone, spaces, filter, onClose }
   });
 
   const parsed = useMemo(() => parseInputLine(text, kind, today), [text, kind, today]);
-  const plannedDay = parsed.plannedDay ?? planned ?? day;
+  const defaultPlan: Plan = someday ? SOMEDAY : day;
+  const plan: Plan = parsed.someday ? SOMEDAY : (parsed.plannedDay ?? planned ?? defaultPlan);
+  const tomorrow = addDays(day < today ? today : day, 1);
+  const choices: Plan[] = [day, tomorrow, SOMEDAY];
+  const planLabel = (p: Plan) => (p === SOMEDAY ? t('someday.title') : relDay(p));
 
   useEffect(() => {
     textRef.current?.focus();
@@ -73,7 +83,8 @@ export function Composer({ kind, day, today, timezone, spaces, filter, onClose }
       parentId: null,
       body: parsed.body,
       day,
-      plannedDay: kind === 'task' ? plannedDay : null,
+      plannedDay: kind === 'task' && plan !== SOMEDAY ? plan : null,
+      someday: kind === 'task' && plan === SOMEDAY,
       time: kind === 'log' ? (parsed.time ?? time) : null,
       important: parsed.important,
     });
@@ -145,19 +156,27 @@ export function Composer({ kind, day, today, timezone, spaces, filter, onClose }
         />
       </div>
 
-      {(parsed.important || (parsed.plannedDay && parsed.plannedRaw)) && (
+      {(parsed.important || parsed.plannedRaw) && (
         <div className="composer__parsed" aria-live="polite">
-          {parsed.plannedDay && parsed.plannedRaw && (
+          {parsed.plannedRaw && (
             <button
               type="button"
               className="chip chip--small"
               onClick={() => removeToken(parsed.plannedRaw as string)}
               aria-label={t('input.remove', {
-                what: t('input.plannedFor', { day: relDay(parsed.plannedDay) }),
+                what: parsed.someday
+                  ? t('someday.title')
+                  : t('input.plannedFor', { day: relDay(parsed.plannedDay) }),
               })}
             >
-              <CalendarDays size={14} aria-hidden="true" />
-              {t('input.plannedFor', { day: relDay(parsed.plannedDay) })}
+              {parsed.someday ? (
+                <Inbox size={14} aria-hidden="true" />
+              ) : (
+                <CalendarDays size={14} aria-hidden="true" />
+              )}
+              {parsed.someday
+                ? t('someday.title')
+                : t('input.plannedFor', { day: relDay(parsed.plannedDay) })}
               <X size={12} aria-hidden="true" />
             </button>
           )}
@@ -196,22 +215,23 @@ export function Composer({ kind, day, today, timezone, spaces, filter, onClose }
           ))}
         </fieldset>
 
-        {kind === 'task' && !parsed.plannedDay && (
+        {kind === 'task' && !parsed.plannedRaw && (
           <fieldset className="composer__day">
             <legend className="visually-hidden">{t('detail.plannedLabel')}</legend>
-            {[day, addDays(day < today ? today : day, 1)].map((d) => (
+            {choices.map((d) => (
               <button
                 key={d}
                 type="button"
-                className={plannedDay === d ? 'chip chip--small is-active' : 'chip chip--small'}
-                aria-pressed={plannedDay === d}
-                onClick={() => setPlanned(d === day ? null : d)}
+                className={plan === d ? 'chip chip--small is-active' : 'chip chip--small'}
+                aria-pressed={plan === d}
+                onClick={() => setPlanned(d === defaultPlan ? null : d)}
               >
-                {relDay(d)}
+                {d === SOMEDAY && <Inbox size={14} aria-hidden="true" />}
+                {planLabel(d)}
               </button>
             ))}
-            {plannedDay !== day && plannedDay !== addDays(day < today ? today : day, 1) && (
-              <span className="chip chip--small is-active">{relDay(plannedDay)}</span>
+            {!choices.includes(plan) && (
+              <span className="chip chip--small is-active">{planLabel(plan)}</span>
             )}
             <button
               type="button"
@@ -227,7 +247,7 @@ export function Composer({ kind, day, today, timezone, spaces, filter, onClose }
               className="visually-hidden"
               tabIndex={-1}
               aria-label={t('detail.plannedLabel')}
-              value={plannedDay}
+              value={plan === SOMEDAY ? '' : plan}
               onChange={(e) => {
                 e.currentTarget.blur(); // Safari keeps its date popup open until blur
                 if (e.target.value) setPlanned(e.target.value);

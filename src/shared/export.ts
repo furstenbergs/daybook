@@ -3,6 +3,7 @@ import { formatDay } from './date';
 // Markdown export (SPEC U-2): one readable file per day, no app needed.
 // Tasks are listed on the day they are planned for (where they show up), with
 // sub-tasks and dated notes nested; notes and logs on the day they were written.
+// Tasks without a day go to someday.md.
 
 export type ExportEntry = {
   id: string;
@@ -22,8 +23,16 @@ export type ExportEntry = {
 export type ExportSpace = { id: string; name: string };
 
 const LABELS = {
-  en: { tasks: 'Tasks', notes: 'Notes and log', note: 'Note', doing: 'doing', dropped: 'dropped' },
+  en: {
+    tasks: 'Tasks',
+    notes: 'Notes and log',
+    note: 'Note',
+    doing: 'doing',
+    dropped: 'dropped',
+    someday: 'Someday',
+  },
   de: {
+    someday: 'Irgendwann',
     tasks: 'Aufgaben',
     notes: 'Notizen und Log',
     note: 'Notiz',
@@ -58,9 +67,11 @@ export function exportMarkdown(
     }
     return v;
   };
+  const someday: ExportEntry[] = [];
   for (const e of entries) {
     if (e.parentId) continue;
-    if (e.type === 'task') dayOf(e.plannedDay ?? e.originDay).tasks.push(e);
+    if (e.type === 'task' && !e.plannedDay) someday.push(e);
+    else if (e.type === 'task') dayOf(e.plannedDay ?? e.originDay).tasks.push(e);
     else dayOf(e.originDay).notes.push(e);
   }
 
@@ -112,6 +123,11 @@ export function exportMarkdown(
       lines.push('');
     }
     files.set(`${day.slice(0, 4)}/${day}.md`, lines.join('\n'));
+  }
+  if (someday.length) {
+    const lines = [`# ${L.someday}`, ''];
+    for (const t of someday.sort(byPosition)) lines.push(...taskLines(t, 0));
+    files.set('someday.md', `${lines.join('\n')}\n`);
   }
   return files;
 }

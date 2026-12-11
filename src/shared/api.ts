@@ -99,6 +99,8 @@ export const createEntrySchema = z
     /** The day page the entry was written on. */
     day: daySchema,
     plannedDay: daySchema.nullish(),
+    /** Top-level tasks: no day, goes to the Someday list (wins over plannedDay). */
+    someday: z.boolean().optional(),
     time: timeSchema.nullish(),
     important: z.boolean().optional(),
   })
@@ -109,7 +111,8 @@ export const patchEntrySchema = z
   .object({
     body: bodySchema,
     status: z.enum(STATUSES),
-    plannedDay: daySchema,
+    /** null = move to Someday (no day). */
+    plannedDay: daySchema.nullable(),
     time: timeSchema.nullable(),
     important: z.boolean(),
     spaceId: ulidSchema,
@@ -153,6 +156,8 @@ export type EntryDto = {
   updatedAt: string;
   /** ISO time the task last went to "doing", if it is doing. */
   doingSince: string | null;
+  /** Top-level tasks in Someday only: the local day it went there. */
+  somedaySince: string | null;
   /** Day view only: carried into this day from an earlier one. */
   carried: boolean;
   /** Day view of a past day only: the task has since moved on to another day. */
@@ -160,7 +165,8 @@ export type EntryDto = {
   children: EntryDto[];
 };
 
-export type Departed = { kind: 'carried' | 'rescheduled' | 'planned'; to: string };
+/** `to` is the day it went to; null = Someday. */
+export type Departed = { kind: 'carried' | 'rescheduled' | 'planned'; to: string | null };
 
 export type DayDto = {
   day: string;
@@ -234,6 +240,12 @@ export type UpcomingDto = {
   tasks: EntryDto[];
 };
 
+export type SomedayDto = {
+  today: string;
+  /** Top-level tasks without a day. Ticking one done moves it to today. */
+  tasks: EntryDto[];
+};
+
 // ---------- Search and tags ----------
 
 const csv = (item: z.ZodType<string>) =>
@@ -271,8 +283,8 @@ export type SearchResult = {
   type: EntryType;
   status: Status | null;
   spaceId: string;
-  /** The day page the entry belongs to (open it there). */
-  day: string;
+  /** The day page the entry belongs to (open it there); null = the Someday list. */
+  day: string | null;
   /** Body excerpt; matches wrapped in \u0002…\u0003 (see shared/search.ts). */
   snippet: string;
   /** For sub-tasks and notes on tasks: the parent's text, for context. */

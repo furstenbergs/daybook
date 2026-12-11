@@ -73,6 +73,7 @@ describe('parseInputLine', () => {
       body: 'Book winter tyre change',
       tags: [],
       plannedDay: null,
+      someday: false,
       plannedRaw: null,
       time: null,
       important: false,
@@ -103,9 +104,26 @@ describe('parseInputLine', () => {
   });
 
   it('leaves unparseable > text alone', () => {
-    const p = parseInputLine('Check a > b and >someday', 'task', TODAY);
-    expect(p.body).toBe('Check a > b and >someday');
+    const p = parseInputLine('Check a > b and >sometime', 'task', TODAY);
+    expect(p.body).toBe('Check a > b and >sometime');
     expect(p.plannedDay).toBeNull();
+    expect(p.someday).toBe(false);
+  });
+
+  it('>someday / >irgendwann send a task to Someday (no day)', () => {
+    expect(parseInputLine('Sort photos >someday #home', 'task', TODAY)).toMatchObject({
+      body: 'Sort photos #home',
+      plannedDay: null,
+      someday: true,
+      plannedRaw: '>someday',
+    });
+    expect(parseInputLine('Keller aufräumen >Irgendwann !', 'task', TODAY)).toMatchObject({
+      body: 'Keller aufräumen',
+      someday: true,
+      plannedRaw: '>Irgendwann',
+      important: true,
+    });
+    expect(parseInputLine('Idea >someday', 'note', TODAY).someday).toBe(false);
   });
 
   it('only tasks get dates and importance', () => {

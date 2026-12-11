@@ -86,14 +86,22 @@ test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await swipe(page, 'Order printer toner', 150);
   await expect(row(page, 'Order printer toner')).toHaveClass(/is-done/);
 
-  // Swipe left reveals Tomorrow / Pick day; Tomorrow moves the task.
+  // Swipe left reveals Tomorrow / Someday / Pick day; Tomorrow moves the task.
   await swipe(page, 'Move RDS snapshots', -200);
   const tomorrow = page.getByRole('button', { name: 'Tomorrow' });
   await expect(tomorrow).toBeVisible();
   // On slow CI runners the row is still sliding; a tap then hits the row.
-  await settled(page, 'Move RDS snapshots', -192);
+  await settled(page, 'Move RDS snapshots', -288);
   await tomorrow.tap();
   await expect(row(page, 'Move RDS snapshots')).toHaveCount(0);
   await page.getByRole('button', { name: 'Next day' }).tap();
   await expect(row(page, 'Move RDS snapshots')).toBeVisible();
+
+  // Swipe left, Someday: off the day, onto the Someday list.
+  await swipe(page, 'Move RDS snapshots', -200);
+  await settled(page, 'Move RDS snapshots', -288);
+  await page.getByRole('button', { name: 'Someday', exact: true }).tap();
+  await expect(row(page, 'Move RDS snapshots')).toHaveCount(0);
+  await page.goto('/someday');
+  await expect(row(page, 'Move RDS snapshots')).toContainText('added today');
 });

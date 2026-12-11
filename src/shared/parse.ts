@@ -10,6 +10,8 @@ export type ParsedLine = {
   body: string;
   tags: string[];
   plannedDay: Day | null;
+  /** `>someday` / `>irgendwann`: no day, goes to the Someday list. */
+  someday: boolean;
   /** The `>…` text as written, so a chip can remove it again. */
   plannedRaw: string | null;
   time: string | null;
@@ -50,6 +52,8 @@ const RELATIVE: Record<string, number> = {
   tomorrow: 1, tmr: 1, tmrw: 1, morgen: 1,
   übermorgen: 2, uebermorgen: 2,
 };
+
+const SOMEDAY = new Set(['someday', 'irgendwann']);
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -125,10 +129,11 @@ function takePlan(body: string, today: Day) {
   for (const re of PLAN_RES) {
     const m = re.exec(body);
     if (!m) continue;
-    const day = parsePlanDate(m[2] as string, today);
-    if (!day) continue;
+    const someday = SOMEDAY.has((m[2] as string).toLowerCase());
+    const day = someday ? null : parsePlanDate(m[2] as string, today);
+    if (!day && !someday) continue;
     const rest = body.slice(0, m.index) + (m[1] as string) + body.slice(m.index + m[0].length);
-    return { day, raw: `>${m[2]}`, body: rest.replace(/\s{2,}/g, ' ').trim() };
+    return { day, someday, raw: `>${m[2]}`, body: rest.replace(/\s{2,}/g, ' ').trim() };
   }
   return null;
 }
@@ -137,6 +142,7 @@ export function parseInputLine(text: string, type: EntryType, today: Day): Parse
   let body = text.trim();
   let time: string | null = null;
   let plannedDay: Day | null = null;
+  let someday = false;
   let plannedRaw: string | null = null;
   let important = false;
 
@@ -152,6 +158,7 @@ export function parseInputLine(text: string, type: EntryType, today: Day): Parse
     const plan = takePlan(body, today);
     if (plan) {
       plannedDay = plan.day;
+      someday = plan.someday;
       plannedRaw = plan.raw;
       body = plan.body;
     }
@@ -161,5 +168,13 @@ export function parseInputLine(text: string, type: EntryType, today: Day): Parse
     }
   }
 
-  return { body: body.trim(), tags: extractTags(body), plannedDay, plannedRaw, time, important };
+  return {
+    body: body.trim(),
+    tags: extractTags(body),
+    plannedDay,
+    someday,
+    plannedRaw,
+    time,
+    important,
+  };
 }

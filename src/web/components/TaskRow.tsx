@@ -15,8 +15,10 @@ import { SpaceTag } from './SpaceTag';
 
 type Ctx = {
   spaces: Map<string, SpaceDto>;
-  /** The page's day (Upcoming: the task's own planned day). */
+  /** The page's day (Upcoming: the task's own planned day; Someday: today). */
   day: string;
+  /** The Someday list: swipe offers Today instead of Tomorrow/Someday. */
+  someday?: boolean;
   today: string;
   timezone: string;
   selectedId: string | null;
@@ -96,7 +98,7 @@ function TaskRow({
   const dateInput = useRef<HTMLInputElement>(null);
   const done = task.status === 'done' || task.status === 'dropped';
   const swipe = useSwipe({
-    actionsWidth: 192,
+    actionsWidth: ctx.someday ? 192 : 288,
     onSwipeRight: () => patch.mutate({ id: task.id, patch: { status: 'done', onDay: ctx.day } }),
   });
   const stats = subtaskStats(task);
@@ -116,10 +118,14 @@ function TaskRow({
   if (stats.total && !nested)
     meta.push(t('task.subtasks', { done: stats.done, total: stats.total }));
   if (stats.notes) meta.push(t('task.notes', { count: stats.notes }));
+  if (!nested && task.somedaySince) {
+    meta.push(t('task.somedayAge', { count: daysBetween(task.somedaySince, ctx.today) }));
+  }
 
-  const reschedule = (day: string) => {
+  /** A day, or null for Someday. */
+  const reschedule = (day: string | null) => {
     swipe.close();
-    if (day) patch.mutate({ id: task.id, patch: { plannedDay: day } });
+    if (day !== '') patch.mutate({ id: task.id, patch: { plannedDay: day } });
   };
 
   const rowHandlers = merge(sortHandlers, nested ? {} : swipe.handlers);
@@ -135,15 +141,40 @@ function TaskRow({
       ].join(' ')}
     >
       {!nested && (
-        <div className="swipe-actions" aria-hidden={!swipe.open}>
-          <button
-            type="button"
-            className="swipe-actions__tomorrow"
-            tabIndex={swipe.open ? 0 : -1}
-            onClick={() => reschedule(addDays(ctx.today, 1))}
-          >
-            {t('task.tomorrow')}
-          </button>
+        <div
+          className="swipe-actions"
+          style={{ width: ctx.someday ? 192 : 288 }}
+          aria-hidden={!swipe.open}
+        >
+          {ctx.someday ? (
+            <button
+              type="button"
+              className="swipe-actions__tomorrow"
+              tabIndex={swipe.open ? 0 : -1}
+              onClick={() => reschedule(ctx.today)}
+            >
+              {t('task.today')}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="swipe-actions__tomorrow"
+                tabIndex={swipe.open ? 0 : -1}
+                onClick={() => reschedule(addDays(ctx.today, 1))}
+              >
+                {t('task.tomorrow')}
+              </button>
+              <button
+                type="button"
+                className="swipe-actions__someday"
+                tabIndex={swipe.open ? 0 : -1}
+                onClick={() => reschedule(null)}
+              >
+                {t('someday.title')}
+              </button>
+            </>
+          )}
           <button
             type="button"
             className="swipe-actions__pick"

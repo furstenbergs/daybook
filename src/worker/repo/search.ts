@@ -13,7 +13,7 @@ type Row = {
   type: SearchResult['type'];
   status: SearchResult['status'];
   space_id: string;
-  day: string;
+  day: string | null;
   snippet: string;
   parent_body: string | null;
   time: string | null;
@@ -25,9 +25,12 @@ const list = (items: string[]) =>
     sql`, `,
   );
 
-/** The day page an entry belongs to: tasks where they are planned, everything else where written. */
+/**
+ * The day page an entry belongs to: tasks where they are planned (NULL for
+ * Someday), everything else where written.
+ */
 const DAY = sql`CASE WHEN e.type = 'task' AND e.parent_id IS NULL
-  THEN coalesce(e.planned_day, e.origin_day) ELSE e.origin_day END`;
+  THEN e.planned_day ELSE e.origin_day END`;
 
 export async function search(
   db: Db,

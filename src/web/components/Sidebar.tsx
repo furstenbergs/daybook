@@ -1,8 +1,8 @@
-import { CalendarRange, Search, Settings } from 'lucide-react';
+import { CalendarRange, Inbox, Search, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Me, SpaceDto } from '../../shared/api';
 import type { Day } from '../../shared/date';
-import { useTags, useUpcoming } from '../lib/queries';
+import { useSomeday, useTags, useUpcoming } from '../lib/queries';
 import { emptySearch, navigate, type View } from '../lib/router';
 import { MiniCalendar } from './MiniCalendar';
 
@@ -18,6 +18,7 @@ type Props = {
 export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
   const { t } = useTranslation();
   const upcoming = useUpcoming();
+  const someday = useSomeday();
   const tags = useTags();
   const topTags = (tags.data ?? []).slice(0, 15);
   const active = spaces.filter((s) => !s.archivedAt);
@@ -33,16 +34,29 @@ export function Sidebar({ me, day, spaces, filter, counts, view }: Props) {
       <h1 className="brand">{t('app.name')}</h1>
       <MiniCalendar day={day} today={me.today} />
 
-      <button
-        type="button"
-        className={`space-item ${view === 'upcoming' ? 'is-active' : ''}`}
-        aria-pressed={view === 'upcoming'}
-        onClick={() => navigate({ view: 'upcoming', entry: null })}
-      >
-        <CalendarRange size={16} aria-hidden="true" />
-        <span>{t('upcoming.title')}</span>
-        <span className="count">{upcoming.data?.tasks.length ?? 0}</span>
-      </button>
+      <div className="space-list">
+        <button
+          type="button"
+          className={`space-item ${view === 'upcoming' ? 'is-active' : ''}`}
+          aria-pressed={view === 'upcoming'}
+          onClick={() => navigate({ view: 'upcoming', entry: null })}
+        >
+          <CalendarRange size={16} aria-hidden="true" />
+          <span>{t('upcoming.title')}</span>
+          <span className="count">{upcoming.data?.tasks.length ?? 0}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`space-item ${view === 'someday' ? 'is-active' : ''}`}
+          aria-pressed={view === 'someday'}
+          onClick={() => navigate({ view: 'someday', entry: null })}
+        >
+          <Inbox size={16} aria-hidden="true" />
+          <span>{t('someday.title')}</span>
+          <span className="count">{someday.data?.tasks.length ?? 0}</span>
+        </button>
+      </div>
 
       <section>
         <h2 className="section-title">{t('sidebar.spaces')}</h2>
