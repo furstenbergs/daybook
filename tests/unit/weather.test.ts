@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tempRange, weatherKind } from '../../src/shared/weather';
+import { degrees, weatherKind } from '../../src/shared/weather';
 
 describe('weatherKind', () => {
   it.each([
@@ -22,9 +22,10 @@ describe('weatherKind', () => {
   ])('%i → %s', (code, kind) => expect(weatherKind(code)).toBe(kind));
 });
 
-describe('tempRange', () => {
-  it('rounds to whole degrees', () => {
-    expect(tempRange(2.6, 7.4)).toBe('3° – 7°');
-    expect(tempRange(-4.5, -0.4)).toBe('-4° – 0°');
+describe('degrees', () => {
+  it('rounds to whole degrees, with a real minus sign', () => {
+    expect(degrees(2.6)).toBe('3°');
+    expect(degrees(-4.6)).toBe('\u22125°');
+    expect(degrees(-0.4)).toBe('0°');
   });
 });

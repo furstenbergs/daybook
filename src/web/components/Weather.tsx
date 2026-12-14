@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { tempRange, type WeatherKind, weatherKind } from '../../shared/weather';
+import { degrees, type WeatherKind, weatherKind } from '../../shared/weather';
 import { useWeather } from '../lib/queries';
 
 const ICONS: Record<WeatherKind, LucideIcon> = {
@@ -74,7 +74,8 @@ export function WeatherChip({
   // `enabled` too: a disabled query still holds its last value.
   if (!w || !enabled) return null;
   const description = t(`weather.kind.${weatherKind(w.daily.code)}`);
-  const summary = `${tempRange(w.daily.min, w.daily.max)}, ${description}`;
+  const range = t('weather.range', { min: degrees(w.daily.min), max: degrees(w.daily.max) });
+  const summary = `${range}, ${description}`;
   const currentHour =
     day === today ? `${new Date().getHours().toString().padStart(2, '0')}:00` : null;
 
@@ -103,7 +104,7 @@ export function WeatherChip({
                 <span className="weather__time">{h.time.slice(0, 2)}</span>
                 <span className="visually-hidden">{t(`weather.kind.${weatherKind(h.code)}`)}</span>
                 <WeatherIcon code={h.code} size={18} />
-                <span className="weather__temp">{Math.round(h.temp)}°</span>
+                <span className="weather__temp">{degrees(h.temp)}</span>
                 <span className="weather__rain">
                   {h.precipProb !== null && h.precipProb >= 10 ? `${h.precipProb}%` : ''}
                 </span>

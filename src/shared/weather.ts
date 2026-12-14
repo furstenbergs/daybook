@@ -75,5 +75,11 @@ export function weatherKind(code: number): WeatherKind {
   return 'overcast';
 }
 
-/** "3° – 7°" with whole degrees. */
-export const tempRange = (min: number, max: number) => `${Math.round(min)}° – ${Math.round(max)}°`;
+/**
+ * Whole degrees with a real minus sign ("−4°"), so a negative never looks like
+ * a dash. -0.4 rounds to "0°", not "−0°".
+ */
+export function degrees(t: number): string {
+  const n = Math.round(t);
+  return `${n < 0 ? '\u2212' : ''}${Math.abs(n)}°`;
+}

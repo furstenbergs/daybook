@@ -260,7 +260,8 @@
     "off": "Aus",
     "change": "Ändern",
     "remove": "Ausschalten",
-    "current": "Wetter für {{place}}"
+    "current": "Wetter für {{place}}",
+    "range": "{{min}} bis {{max}}"
   },
   "leave": {
     "title": "Arbeitstage und Ferien",

@@ -260,7 +260,8 @@
     "off": "Off",
     "change": "Change",
     "remove": "Turn off",
-    "current": "Weather for {{place}}"
+    "current": "Weather for {{place}}",
+    "range": "{{min}} to {{max}}"
   },
   "leave": {
     "title": "Work days and leave",

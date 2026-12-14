@@ -21,7 +21,7 @@ test('set a place, see today’s weather and the hours', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Today' }).first().click();
   const chip = page.locator('.weather__chip');
-  await expect(chip).toHaveText('3° – 7°, rain');
+  await expect(chip).toHaveText('3° to 7°, rain');
   await chip.click();
   const hours = page.locator('.weather__hours li');
   await expect(hours).toHaveCount(24);
@@ -40,7 +40,7 @@ test('set a place, see today’s weather and the hours', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('button', { name: 'Deutsch' }).click();
   await page.getByRole('button', { name: 'Heute' }).first().click();
-  await expect(page.locator('.weather__chip')).toHaveText('3° – 7°, Regen');
+  await expect(page.locator('.weather__chip')).toHaveText('3° bis 7°, Regen');
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: 'English' }).click();
 
