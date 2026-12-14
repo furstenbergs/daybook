@@ -10,10 +10,13 @@ import {
   THEMES,
   type Theme,
 } from '../../shared/constants';
+import { addDays, type Day, formatDay } from '../../shared/date';
 import type { WeatherPlace } from '../../shared/weather';
 import { formatTime } from '../lib/format';
 import {
+  useCreateLeave,
   useCreateSpace,
+  useDeleteLeave,
   useDeleteSpace,
   usePatchMe,
   usePatchSpace,
@@ -94,6 +97,8 @@ export function SettingsPage({ me, spaces }: { me: Me; spaces: SpaceDto[] }) {
 
       <WeatherSetting me={me} />
 
+      <WorkAndLeave me={me} />
+
       <section className="settings__section">
         <h2 className="section-title">{t('sidebar.spaces')}</h2>
         <ul className="space-admin">
@@ -171,6 +176,9 @@ function SpaceRow({
   const remove = useDeleteSpace();
   const [name, setName] = useState(space.name);
   const [deleting, setDeleting] = useState(false);
+  // Flips at once; the server's answer (or a failure) brings it back in line.
+  const [work, setWork] = useState(space.work);
+  useEffect(() => setWork(space.work), [space.work]);
   const targets = others.filter((o) => !o.archivedAt);
   const [moveTo, setMoveTo] = useState(targets[0]?.id ?? '');
   const saveName = () => {
@@ -204,6 +212,20 @@ function SpaceRow({
         label={t('settings.colour')}
         onChange={(colour) => patch.mutate({ id: space.id, patch: { colour } })}
       />
+      <label className="check-field">
+        <input
+          type="checkbox"
+          checked={work}
+          onChange={(e) => {
+            setWork(e.target.checked);
+            patch.mutate({ id: space.id, patch: { work: e.target.checked } });
+          }}
+        />
+        <span>
+          {t('settings.workSpace')}
+          <span className="muted small"> · {t('settings.workSpaceHelp')}</span>
+        </span>
+      </label>
       <div className="detail__chips">
         <button
           type="button"
@@ -365,6 +387,109 @@ function WeatherSetting({ me }: { me: Me }) {
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+/** 2026-12-14 is a Monday: ISO weekday n is that day + n − 1. */
+const weekdayName = (n: number, lang: string) =>
+  formatDay(addDays('2026-12-14', n - 1), lang, { weekday: 'short' });
+
+/** Work days (weekends for work spaces) and leave periods (DECISIONS.md 2026-12-14). */
+function WorkAndLeave({ me }: { me: Me }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const patchMe = usePatchMe();
+  const createLeave = useCreateLeave();
+  const deleteLeave = useDeleteLeave();
+  const [start, setStart] = useState<Day>('');
+  const [end, setEnd] = useState<Day>('');
+  const valid = start !== '' && end !== '' && start <= end;
+  const fmt = (d: Day) =>
+    formatDay(d, lang, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const toggleDay = (n: number) => {
+    const next = me.workDays.includes(n) ? me.workDays.filter((d) => d !== n) : [...me.workDays, n];
+    if (next.length) patchMe.mutate({ workDays: next.sort() });
+  };
+
+  return (
+    <section className="settings__section">
+      <h2 className="section-title">{t('leave.title')}</h2>
+      <p className="muted small">{t('leave.workDaysHelp')}</p>
+      <fieldset className="detail__chips">
+        <legend className="visually-hidden">{t('leave.workDays')}</legend>
+        {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+          const on = me.workDays.includes(n);
+          return (
+            <button
+              key={n}
+              type="button"
+              className={on ? 'chip is-selected' : 'chip'}
+              aria-pressed={on}
+              disabled={on && me.workDays.length === 1}
+              onClick={() => toggleDay(n)}
+            >
+              {weekdayName(n, lang)}
+            </button>
+          );
+        })}
+      </fieldset>
+
+      <h3 className="settings__subtitle">{t('leave.periods')}</h3>
+      <p className="muted small">{t('leave.help')}</p>
+      {me.leave.length > 0 && (
+        <ul className="leave-list">
+          {me.leave.map((l) => {
+            const past = l.endDay < me.today;
+            const now = l.startDay <= me.today && !past;
+            return (
+              <li key={l.id} className={past ? 'leave-list__row is-past' : 'leave-list__row'}>
+                <span>
+                  {fmt(l.startDay)} – {fmt(l.endDay)}
+                  {now && <span className="muted small"> · {t('leave.now')}</span>}
+                </span>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={t('leave.remove')}
+                  onClick={() => deleteLeave.mutate(l.id)}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <form
+        className="leave-add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!valid) return;
+          createLeave.mutate({ startDay: start, endDay: end });
+          setStart('');
+          setEnd('');
+        }}
+      >
+        <label className="field">
+          <span className="small">{t('leave.firstDay')}</span>
+          <input
+            type="date"
+            value={start}
+            onChange={(e) => {
+              setStart(e.target.value);
+              if (!end || end < e.target.value) setEnd(e.target.value);
+            }}
+          />
+        </label>
+        <label className="field">
+          <span className="small">{t('leave.lastDay')}</span>
+          <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
+        </label>
+        <button type="submit" className="button button--primary" disabled={!valid}>
+          <Plus size={16} aria-hidden="true" /> {t('leave.add')}
+        </button>
+      </form>
     </section>
   );
 }

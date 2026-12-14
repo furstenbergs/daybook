@@ -198,7 +198,9 @@
     "moveAndDelete": "Move and delete",
     "confirmDelete": "Delete \"{{name}}\"?",
     "newSpace": "New space…",
-    "addSpace": "Add space"
+    "addSpace": "Add space",
+    "workSpace": "Work space",
+    "workSpaceHelp": "its tasks wait over weekends and leave"
   },
   "colour": {
     "blue": "Blue",
@@ -259,5 +261,22 @@
     "change": "Change",
     "remove": "Turn off",
     "current": "Weather for {{place}}"
+  },
+  "leave": {
+    "title": "Work days and leave",
+    "workDays": "Work days",
+    "workDaysHelp": "Open tasks in work spaces only carry over on these days. Unfinished work on Friday waits for Monday.",
+    "periods": "Leave and holidays",
+    "help": "Work tasks don’t carry over and work spaces are hidden on these days. They come back on your first work day after.",
+    "firstDay": "First day off",
+    "lastDay": "Last day off",
+    "add": "Add leave",
+    "remove": "Remove leave",
+    "now": "now",
+    "banner": "On leave until {{end}}.",
+    "workHidden": "Work is hidden.",
+    "workShown": "Work is shown.",
+    "showWork": "Show work",
+    "hideWork": "Hide work"
   }
 }

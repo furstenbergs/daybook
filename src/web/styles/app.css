@@ -1378,6 +1378,82 @@ mark {
   gap: 10px;
   justify-items: start;
 }
+/* Work days and leave (2026-12-14) */
+fieldset.detail__chips {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.settings__subtitle {
+  margin: 20px 0 4px;
+  font-size: 0.95rem;
+}
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+}
+.check-field input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent-fill);
+}
+.leave-list {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-width: 480px;
+}
+.leave-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 4px 2px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.leave-list__row.is-past {
+  background: transparent;
+  color: var(--text-muted);
+}
+.leave-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+.leave-add .field {
+  display: grid;
+  gap: 4px;
+}
+.leave-add input[type="date"] {
+  min-height: var(--touch);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.leave-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 16px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+.leave-banner > span {
+  flex: 1;
+  min-width: 180px;
+}
 .swatches {
   display: flex;
   flex-wrap: wrap;

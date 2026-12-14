@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ulid } from 'ulidx';
 import type {
   CreateEntry,
+  CreateLeave,
   CreateSpace,
   DayDto,
   EntryDetailDto,
   EntryDto,
   FollowUp,
+  LeaveDto,
   Me,
   MoveEntry,
   PatchEntry,
@@ -51,6 +53,25 @@ export function usePatchMe() {
     },
   });
 }
+
+/** Leave periods live on `me`; a change also changes what day pages hide. */
+function useLeaveMutation<T>(fn: (input: T) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['me'] });
+    },
+  });
+}
+
+export const useCreateLeave = () =>
+  useLeaveMutation((input: CreateLeave) =>
+    api<LeaveDto>('/leave', { method: 'POST', body: JSON.stringify(input) }),
+  );
+
+export const useDeleteLeave = () =>
+  useLeaveMutation((id: string) => api<null>(`/leave/${id}`, { method: 'DELETE' }));
 
 // ---------- Days and entries ----------
 

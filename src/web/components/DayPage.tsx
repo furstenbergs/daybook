@@ -2,14 +2,17 @@ import {
   CalendarRange,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
   Inbox,
   Plus,
   Search,
   Settings,
+  TreePalm,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
+import type { DayDto, EntryDto, LeaveDto, Me, SpaceDto } from '../../shared/api';
 import type { EntryType } from '../../shared/constants';
 import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
 import { useMoveEntry, useSomeday, useUpcoming } from '../lib/queries';
@@ -25,6 +28,12 @@ type Props = {
   day: Day;
   data: DayDto | undefined;
   spaces: SpaceDto[];
+  /** Spaces hidden on this page (work spaces during leave). */
+  hidden: string[];
+  /** The leave period this day is in, when there are work spaces to hide. */
+  leave: LeaveDto | null;
+  showWork: boolean;
+  onToggleWork: () => void;
   filter: string[];
   selectedId: string | null;
 };
@@ -33,7 +42,18 @@ export function goToDay(day: Day, today: Day) {
   navigate({ view: 'day', day: day === today ? null : day, entry: null });
 }
 
-export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
+export function DayPage({
+  me,
+  day,
+  data,
+  spaces,
+  hidden,
+  leave,
+  showWork,
+  onToggleWork,
+  filter,
+  selectedId,
+}: Props) {
   const { t, i18n } = useTranslation();
   const move = useMoveEntry();
   const lang = i18n.language;
@@ -41,7 +61,9 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
   const today = me.today;
   const isToday = day === today;
 
-  const inFilter = (e: EntryDto) => filter.length === 0 || filter.includes(e.spaceId);
+  const inFilter = (e: EntryDto) =>
+    !hidden.includes(e.spaceId) && (filter.length === 0 || filter.includes(e.spaceId));
+  const visibleSpaces = spaces.filter((s) => !hidden.includes(s.id));
   const carried = data?.carried.filter(inFilter) ?? [];
   const tasks = data?.tasks.filter(inFilter) ?? [];
   const departed = data?.departed.filter(inFilter) ?? [];
@@ -88,7 +110,7 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
       day={day}
       today={today}
       timezone={me.timezone}
-      spaces={spaces}
+      spaces={visibleSpaces}
       filter={filter}
       onClose={() => setComposing(null)}
     />
@@ -154,6 +176,30 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
         </div>
       </header>
 
+      {leave && (
+        <div className="leave-banner">
+          <TreePalm size={16} aria-hidden="true" />
+          <span>
+            {t('leave.banner', {
+              end: formatDay(leave.endDay, lang, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              }),
+            })}{' '}
+            <span className="muted">{showWork ? t('leave.workShown') : t('leave.workHidden')}</span>
+          </span>
+          <button type="button" className="button" aria-pressed={showWork} onClick={onToggleWork}>
+            {showWork ? (
+              <EyeOff size={16} aria-hidden="true" />
+            ) : (
+              <Eye size={16} aria-hidden="true" />
+            )}
+            {showWork ? t('leave.hideWork') : t('leave.showWork')}
+          </button>
+        </div>
+      )}
+
       <div className="space-filter only-narrow">
         <button
           type="button"
@@ -179,7 +225,7 @@ export function DayPage({ me, day, data, spaces, filter, selectedId }: Props) {
         >
           {t('sidebar.allSpaces')}
         </button>
-        {spaces
+        {visibleSpaces
           .filter((s) => !s.archivedAt)
           .map((s) => {
             const on = filter.includes(s.id);

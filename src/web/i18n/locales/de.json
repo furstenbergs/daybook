@@ -198,7 +198,9 @@
     "moveAndDelete": "Verschieben und löschen",
     "confirmDelete": "„{{name}}“ löschen?",
     "newSpace": "Neuer Bereich…",
-    "addSpace": "Bereich hinzufügen"
+    "addSpace": "Bereich hinzufügen",
+    "workSpace": "Arbeitsbereich",
+    "workSpaceHelp": "Aufgaben warten übers Wochenende und in den Ferien"
   },
   "colour": {
     "blue": "Blau",
@@ -259,5 +261,22 @@
     "change": "Ändern",
     "remove": "Ausschalten",
     "current": "Wetter für {{place}}"
+  },
+  "leave": {
+    "title": "Arbeitstage und Ferien",
+    "workDays": "Arbeitstage",
+    "workDaysHelp": "Offene Aufgaben in Arbeitsbereichen werden nur an diesen Tagen übertragen. Was am Freitag offen bleibt, wartet bis Montag.",
+    "periods": "Ferien und Feiertage",
+    "help": "An diesen Tagen werden Arbeitsaufgaben nicht übertragen und Arbeitsbereiche ausgeblendet. Am ersten Arbeitstag danach sind sie wieder da.",
+    "firstDay": "Erster freier Tag",
+    "lastDay": "Letzter freier Tag",
+    "add": "Ferien hinzufügen",
+    "remove": "Ferien entfernen",
+    "now": "jetzt",
+    "banner": "In den Ferien bis {{end}}.",
+    "workHidden": "Arbeit ist ausgeblendet.",
+    "workShown": "Arbeit wird angezeigt.",
+    "showWork": "Arbeit zeigen",
+    "hideWork": "Arbeit ausblenden"
   }
 }
