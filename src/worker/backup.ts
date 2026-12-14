@@ -19,6 +19,7 @@ export const BACKUP_TABLES = [
   'entries_fts_map',
   'day_snapshots',
   'integrations',
+  'leave_periods',
 ] as const;
 
 function literal(v: unknown): string {

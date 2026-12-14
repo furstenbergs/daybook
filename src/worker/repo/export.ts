@@ -3,6 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { type ExportEntry, exportMarkdown } from '../../shared/export';
 import type { User } from '../db/schema';
 import type { Db } from '../env';
+import { listLeave, parseWorkDays } from './leave';
 import { listSpaces } from './spaces';
 
 // Export everything the user can see (SPEC U-2): JSON (complete, for
@@ -56,8 +57,20 @@ export async function exportJson(db: Db, user: User) {
     format: 'daybook-export',
     version: 1,
     exportedAt: new Date().toISOString(),
-    user: { email: user.email, timezone: user.timezone, locale: user.locale },
-    spaces: spaces.map(({ id, name, colour, archivedAt }) => ({ id, name, colour, archivedAt })),
+    user: {
+      email: user.email,
+      timezone: user.timezone,
+      locale: user.locale,
+      workDays: parseWorkDays(user.workDays),
+    },
+    spaces: spaces.map(({ id, name, colour, archivedAt, work }) => ({
+      id,
+      name,
+      colour,
+      archivedAt,
+      work,
+    })),
+    leave: (await listLeave(db, user.id)).map(({ startDay, endDay }) => ({ startDay, endDay })),
     entries: rows.map((r) => ({
       id: r.id,
       spaceId: r.space_id,

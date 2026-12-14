@@ -3,10 +3,15 @@ import { ulid } from 'ulidx';
 import { todayIn } from '../../shared/date';
 import { type User, users } from '../db/schema';
 import type { Db } from '../env';
+import { isUserWorkDay } from './leave';
 
 // Carry-over (SPEC §6). For a user whose local date has changed since
 // last_rollover_day, every open/doing top-level task planned before today
 // moves to today, with one `carried` event per task (from old day → today).
+//
+// Work spaces rest on days off (weekends by the user's work days, and leave):
+// on such a day their tasks stay where they are, and the next work day's
+// rollover carries them in one step (Fri → Mon). DECISIONS.md 2026-12-14.
 //
 // Runs lazily on the first request of a new local day and from the hourly
 // cron. Safe to run twice at once: each event insert and update is
@@ -19,6 +24,7 @@ const CHUNK = 30;
 export async function rolloverUser(db: Db, user: User, now: Date = new Date()): Promise<number> {
   const today = todayIn(user.timezone, now);
   if (user.lastRolloverDay === today) return 0;
+  const workDay = await isUserWorkDay(db, user, today);
 
   const overdue = await db.all<{ id: string; planned_day: string }>(sql`
     SELECT e.id, e.planned_day FROM entries e
@@ -27,7 +33,8 @@ export async function rolloverUser(db: Db, user: User, now: Date = new Date()): 
       AND e.space_id IN (
         SELECT space_id FROM space_members
         WHERE user_id = ${user.id} AND role IN ('owner', 'editor')
-      )`);
+      )
+      AND (${workDay ? 1 : 0} = 1 OR e.space_id NOT IN (SELECT id FROM spaces WHERE is_work = 1))`);
 
   // Raw D1 statements: Drizzle's raw-SQL runner cannot take part in a batch.
   const d1 = db.$client;

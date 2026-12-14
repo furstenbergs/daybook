@@ -232,3 +232,20 @@ Requested after using the app: tasks with no real due date and low priority were
   - **Outdenting** a sub-task of a Someday task keeps it in Someday.
 - **Search:** Someday tasks have no day (`day: null`). They're grouped under "Someday" after the dated results and open on the Someday page.
 - **Markdown export:** Someday tasks go into `daybook/someday.md` instead of a day file.
+
+### 2026-12-14: Work days and leave
+
+Requested after using the app: work tasks left open on Friday were carried to Saturday, Sunday and Monday, and during leave work tasks cluttered the personal use of the app. Decided with you: **work days are Mon–Fri by default, with a picker in Settings**; leave is a **list of periods** you can plan ahead; work stays visible in **Search and Upcoming** during leave; on the first day back the **normal "Carried over" section** is enough.
+
+- **Work spaces:** a space can be marked **Work space** in Settings (`spaces.is_work`, `PATCH /api/spaces/:id { work }`, owners only). Nothing is marked by default, including for existing users. The rules below only apply to work spaces.
+- **Work days:** `users.work_days` (ISO weekdays, `'12345'` = Mon–Fri). `PATCH /api/me { workDays: [1..7] }`, at least one day. The Settings picker shows the seven weekdays as chips.
+- **Leave:** table `leave_periods (user_id, start_day, end_day)`, with first and last day off inclusive. It belongs to the user and is never shared. `GET/POST /api/leave`, `DELETE /api/leave/:id`; `GET /api/me` includes `leave` (earliest first) and `workDays`. A public holiday is a one-day leave period.
+- **Days off:** a day that is not a work day, or that falls in a leave period, is a day off for work spaces (`isWorkDay` in `src/shared/date.ts`).
+  - **Rollover** on a day off skips tasks in work spaces. They stay on their day, and the next work day's rollover carries them in one step, with one `carried` event (Fri → Mon; 15 Dec → 4 Jan across a leave). Other spaces carry every day as before.
+  - **Carry-on-save** (DECISIONS.md #5) follows the same rule: on a day off, a work task saved or reopened on an earlier page stays there.
+- **Hiding during leave:** this is done in the browser only; the API returns everything.
+  - On a day page whose day is in a leave period, work spaces are hidden: their entries, the space chips, the composer's space choice, the sidebar's spaces and counts, and the Upcoming/Someday link counts.
+  - A banner says "On leave until …", with **Show work / Hide work** to peek; the choice lasts until the page reloads.
+  - Nothing is hidden if every active space is a work space.
+  - Search, Upcoming, Someday, Settings and export are unchanged.
+- **Export and backup:** the JSON export includes `workDays`, each space's `work` flag and the leave periods. The nightly dump includes `leave_periods`.

@@ -18,11 +18,12 @@ import {
 import { addDays, timeIn, todayIn } from '../../shared/date';
 import { compareTasks } from '../../shared/order';
 import { extractTags } from '../../shared/parse';
-import { entries, entryEvents, entryTags, tags, type User } from '../db/schema';
+import { entries, entryEvents, entryTags, spaces, tags, type User } from '../db/schema';
 import type { Db } from '../env';
 import { AppError } from '../errors';
 import { type EntryRow, requireEntryRole, requireSpaceRole } from './access';
 import { ftsDelete, ftsInsert, ftsUpdate } from './fts';
+import { isUserWorkDay } from './leave';
 
 // All entry reads/writes. Every function takes the signed-in user and goes
 // through requireSpaceRole/requireEntryRole or a space_members join.
@@ -476,6 +477,19 @@ function isOverdue(
   );
 }
 
+/**
+ * Work tasks don't carry on a day off (a weekend by the user's work days, or
+ * leave): like the rollover, they wait on their day for the next work day.
+ */
+async function restsToday(db: Db, user: User, spaceId: string, today: string): Promise<boolean> {
+  const space = await db
+    .select({ isWork: spaces.isWork })
+    .from(spaces)
+    .where(eq(spaces.id, spaceId))
+    .get();
+  return Boolean(space?.isWork) && !(await isUserWorkDay(db, user, today));
+}
+
 // ---------- Create ----------
 
 export async function createEntry(
@@ -509,7 +523,8 @@ export async function createEntry(
   const someday = isTask && topLevel && Boolean(input.someday);
   const requestedDay = isTask && topLevel && !someday ? (input.plannedDay ?? input.day) : null;
   // Written on a past page and still open: carried to today right away.
-  const carry = requestedDay !== null && requestedDay < today;
+  const carry =
+    requestedDay !== null && requestedDay < today && !(await restsToday(db, user, spaceId, today));
   const plannedDay = carry ? today : requestedDay;
   // Tasks: written today at the latest. Top-level notes/logs belong to the page
   // they were written on. Notes on tasks carry the real date (SPEC T-4).
@@ -644,7 +659,10 @@ export async function updateEntry(
   }
 
   const after = { ...entry, ...set };
-  if (isOverdue(after, today)) {
+  if (
+    isOverdue(after, today) &&
+    !(await restsToday(db, user, patch.spaceId ?? entry.spaceId, today))
+  ) {
     set.plannedDay = today;
     set.position = await positionAtEnd(db, { topLevelTasksOn: today, userId: user.id }, id);
     stmts.push(event(db, user, id, 'carried', after.plannedDay, today));
@@ -729,7 +747,7 @@ export async function moveEntry(
   const stmts: BatchItem[] = [];
   const today = todayIn(user.timezone);
   const after = { ...entry, ...set };
-  if (isOverdue(after, today)) {
+  if (isOverdue(after, today) && !(await restsToday(db, user, entry.spaceId, today))) {
     // Outdented from a task on an earlier day: lands on today.
     stmts.push(event(db, user, id, 'carried', after.plannedDay, today));
     set.plannedDay = today;

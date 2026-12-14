@@ -4,9 +4,12 @@ import {
   daysBetween,
   formatDay,
   isoWeek,
+  isoWeekday,
   isValidDay,
   isValidTimeZone,
+  isWorkDay,
   monthGrid,
+  rangeContaining,
   todayIn,
 } from '../../src/shared/date';
 
@@ -73,5 +76,31 @@ describe('formatDay', () => {
     const opts = { weekday: 'long', day: 'numeric', month: 'long' } as const;
     expect(formatDay('2026-12-07', 'en', opts)).toBe('Monday 7 December');
     expect(formatDay('2026-12-07', 'de', opts)).toBe('Montag, 7. Dezember');
+  });
+});
+
+describe('work days and leave', () => {
+  it('isoWeekday: Mon = 1 … Sun = 7', () => {
+    expect(isoWeekday('2026-12-14')).toBe(1);
+    expect(isoWeekday('2026-12-18')).toBe(5);
+    expect(isoWeekday('2026-12-20')).toBe(7);
+  });
+
+  it('rangeContaining: first and last day inclusive', () => {
+    const leave = [{ startDay: '2026-12-16', endDay: '2027-01-03' }];
+    expect(rangeContaining('2026-12-15', leave)).toBeNull();
+    expect(rangeContaining('2026-12-16', leave)).toBe(leave[0]);
+    expect(rangeContaining('2027-01-03', leave)).toBe(leave[0]);
+    expect(rangeContaining('2027-01-04', leave)).toBeNull();
+  });
+
+  it('isWorkDay: a work weekday that is not a leave day', () => {
+    const monFri = [1, 2, 3, 4, 5];
+    const leave = [{ startDay: '2026-12-16', endDay: '2027-01-03' }];
+    expect(isWorkDay('2026-12-15', monFri, leave)).toBe(true);
+    expect(isWorkDay('2026-12-16', monFri, leave)).toBe(false);
+    expect(isWorkDay('2026-12-12', monFri, [])).toBe(false); // Saturday
+    expect(isWorkDay('2026-12-12', [6], [])).toBe(true);
+    expect(isWorkDay('2027-01-04', monFri, leave)).toBe(true);
   });
 });

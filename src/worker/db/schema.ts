@@ -25,6 +25,8 @@ export const users = sqliteTable('users', {
     .notNull()
     .default('system'),
   lastRolloverDay: text('last_rollover_day'),
+  /** ISO weekdays (1 = Mon … 7 = Sun) when work spaces carry over, e.g. '12345'. */
+  workDays: text('work_days').notNull().default('12345'),
   createdAt: text('created_at').notNull(),
 });
 
@@ -38,6 +40,8 @@ export const spaces = sqliteTable('spaces', {
   position: text('position').notNull(),
   createdAt: text('created_at').notNull(),
   archivedAt: text('archived_at'),
+  /** Work space: its tasks rest on days off (weekends, leave) and hide during leave. */
+  isWork: integer('is_work', { mode: 'boolean' }).notNull().default(false),
 });
 
 export const spaceMembers = sqliteTable(
@@ -166,6 +170,25 @@ export const integrations = sqliteTable('integrations', {
   config: text('config').notNull(),
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
 });
+
+// Leave / holidays: days off from work spaces, first and last day inclusive.
+// Belongs to the user, never shared (like snapshots).
+export const leavePeriods = sqliteTable(
+  'leave_periods',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id),
+    startDay: text('start_day').notNull(),
+    endDay: text('end_day').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (t) => [
+    index('leave_periods_user').on(t.userId, t.startDay),
+    check('leave_periods_range', sql`${t.startDay} <= ${t.endDay}`),
+  ],
+);
 
 // Stable integer rowids for the FTS index (entries.rowid is implicit and can
 // change on dump/restore). DECISIONS.md #1.

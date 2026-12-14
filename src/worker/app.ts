@@ -5,7 +5,7 @@ import { auth, loadUser } from './middleware';
 import { dayRoutes } from './routes/days';
 import { entryRoutes } from './routes/entries';
 import { exportRoutes } from './routes/export';
-import { meRoutes } from './routes/me';
+import { leaveRoutes, meRoutes } from './routes/me';
 import { searchRoutes, tagRoutes } from './routes/search';
 import { somedayRoutes } from './routes/someday';
 import { spaceRoutes } from './routes/spaces';
@@ -22,6 +22,7 @@ app.use('*', async (c, next) => {
 app.use('*', auth, loadUser);
 
 app.route('/me', meRoutes);
+app.route('/leave', leaveRoutes);
 app.route('/spaces', spaceRoutes);
 app.route('/days', dayRoutes);
 app.route('/entries', entryRoutes);

@@ -79,7 +79,7 @@ export async function findOrCreateUser(
 export async function updateUser(
   db: Db,
   userId: string,
-  patch: Partial<Pick<User, 'locale' | 'theme' | 'timezone'>>,
+  patch: Partial<Pick<User, 'locale' | 'theme' | 'timezone' | 'workDays'>>,
 ): Promise<User> {
   if (Object.keys(patch).length === 0) {
     const u = await db.select().from(users).where(eq(users.id, userId)).get();

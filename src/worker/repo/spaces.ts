@@ -20,6 +20,7 @@ export async function listSpaces(db: Db, userId: string): Promise<SpaceDto[]> {
       colour: spaces.colour,
       position: spaces.position,
       archivedAt: spaces.archivedAt,
+      work: spaces.isWork,
       role: spaceMembers.role,
       entryCount: sql<number>`(
         SELECT count(*) FROM entries e WHERE e.space_id = ${spaces.id} AND e.deleted_at IS NULL
@@ -59,6 +60,7 @@ export async function createSpace(db: Db, userId: string, input: CreateSpace): P
       id,
       name: input.name,
       colour: input.colour,
+      isWork: input.work ?? false,
       ownerId: userId,
       position: generateKeyBetween(last?.position ?? null, null),
       createdAt: now,
@@ -78,6 +80,7 @@ export async function updateSpace(
   const set: Partial<typeof spaces.$inferInsert> = {};
   if (patch.name !== undefined) set.name = patch.name;
   if (patch.colour !== undefined) set.colour = patch.colour;
+  if (patch.work !== undefined) set.isWork = patch.work;
   if (patch.archived === true) {
     await requireAnotherActive(db, userId, id);
     set.archivedAt = new Date().toISOString();

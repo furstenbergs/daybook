@@ -115,3 +115,26 @@ export function timeIn(timeZone: string, at: Date = new Date()): string {
   }
   return f.format(at);
 }
+
+// ---------- Work days and leave ----------
+
+/** ISO weekday of `day`: Mon = 1 … Sun = 7. */
+export function isoWeekday(day: Day): number {
+  return dayToUtcDate(day).getUTCDay() || 7;
+}
+
+/** A run of days, first and last day inclusive. */
+export type DayRange = { startDay: Day; endDay: Day };
+
+/** The range containing `day`, if any. */
+export function rangeContaining<R extends DayRange>(day: Day, ranges: readonly R[]): R | null {
+  return ranges.find((r) => r.startDay <= day && day <= r.endDay) ?? null;
+}
+
+/**
+ * Whether work spaces are "on" on `day`: one of the user's work weekdays and
+ * not a leave day. On other days, work tasks don't carry over.
+ */
+export function isWorkDay(day: Day, workDays: readonly number[], leave: readonly DayRange[]) {
+  return workDays.includes(isoWeekday(day)) && !rangeContaining(day, leave);
+}

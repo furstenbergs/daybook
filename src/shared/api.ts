@@ -29,7 +29,19 @@ export const meSchema = z.object({
 export type Me = z.infer<typeof meSchema> & {
   /** Place for the weather chip, or null when weather is off. */
   weatherPlace: WeatherPlace | null;
+  /** ISO weekdays (1 = Mon … 7 = Sun) when work spaces carry over. */
+  workDays: number[];
+  /** Leave periods, earliest first. Work spaces rest and are hidden on these days. */
+  leave: LeaveDto[];
 };
+
+export type LeaveDto = { id: string; startDay: string; endDay: string };
+
+export const workDaysSchema = z
+  .array(z.number().int().min(1).max(7))
+  .min(1)
+  .max(7)
+  .transform((d) => [...new Set(d)].sort());
 
 export const weatherPlaceSchema = z
   .object({
@@ -47,6 +59,7 @@ export const patchMeSchema = z
     theme: z.enum(THEMES),
     timezone: z.string().min(1).max(64),
     weatherPlace: weatherPlaceSchema.nullable(),
+    workDays: workDaysSchema,
   })
   .partial()
   .strict();
@@ -59,6 +72,8 @@ export const spaceSchema = z.object({
   position: z.string(),
   role: z.enum(ROLES),
   archivedAt: z.string().nullable(),
+  /** Work space: rests on days off (weekends, leave) and is hidden during leave. */
+  work: z.boolean(),
   /** Live (not deleted) entries in the space. */
   entryCount: z.number(),
 });
@@ -67,12 +82,17 @@ export type SpaceDto = z.infer<typeof spaceSchema>;
 const spaceName = z.string().trim().min(1).max(40);
 
 export const createSpaceSchema = z
-  .object({ name: spaceName, colour: z.enum(SPACE_COLOURS) })
+  .object({ name: spaceName, colour: z.enum(SPACE_COLOURS), work: z.boolean().optional() })
   .strict();
 export type CreateSpace = z.infer<typeof createSpaceSchema>;
 
 export const patchSpaceSchema = z
-  .object({ name: spaceName, colour: z.enum(SPACE_COLOURS), archived: z.boolean() })
+  .object({
+    name: spaceName,
+    colour: z.enum(SPACE_COLOURS),
+    archived: z.boolean(),
+    work: z.boolean(),
+  })
   .partial()
   .strict();
 export type PatchSpace = z.infer<typeof patchSpaceSchema>;
@@ -87,6 +107,16 @@ const ulidSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/, 'Invalid id');
 const daySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid day');
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Invalid time');
 const bodySchema = z.string().trim().min(1).max(20_000);
+
+/** Leave / holiday: first and last day off, inclusive. */
+export const createLeaveSchema = z
+  .object({ startDay: daySchema, endDay: daySchema })
+  .strict()
+  .refine((v) => v.startDay <= v.endDay, {
+    message: 'The last day off is before the first',
+    path: ['endDay'],
+  });
+export type CreateLeave = z.infer<typeof createLeaveSchema>;
 
 export const createEntrySchema = z
   .object({
