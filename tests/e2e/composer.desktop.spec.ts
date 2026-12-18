@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { taskBox } from './helpers';
 
-// The in-place editors behind "+ New task / note / log".
+// The in-place editors behind the Task / Note / Log add buttons.
 
 test.beforeEach(async ({ page }, info) => {
   await page.setExtraHTTPHeaders({

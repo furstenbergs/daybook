@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }, info) => {
 
 const row = (page: Page, text: string) => page.locator('.row', { hasText: text }).first();
 
-test('leave hides work spaces on its days, with a way to peek', async ({ page }) => {
+test('leave hides work spaces on its days', async ({ page }) => {
   await page.goto('/');
   await add(page, 'Patch the RDS cluster');
   await page.locator('.composer__spaces').getByRole('button', { name: 'Personal' }).click();
@@ -44,16 +44,11 @@ test('leave hides work spaces on its days, with a way to peek', async ({ page })
 
   // Today: work is hidden, personal stays.
   await page.getByRole('button', { name: 'Today' }).first().click();
-  await expect(page.locator('.leave-banner')).toContainText('On leave until');
+  // No banner since 2026-12-18; work is simply hidden.
   await expect(row(page, 'Buy a Christmas tree')).toBeVisible();
   await expect(row(page, 'Patch the RDS cluster')).toHaveCount(0);
   await expect(page.locator('.sidebar')).not.toContainText('Work');
-
-  // Peek, then hide again.
-  await page.getByRole('button', { name: 'Show work' }).click();
-  await expect(row(page, 'Patch the RDS cluster')).toBeVisible();
-  await page.getByRole('button', { name: 'Hide work' }).click();
-  await expect(row(page, 'Patch the RDS cluster')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Show work' })).toHaveCount(0);
 
   // Search still finds it.
   await page.goto('/search?q=RDS');
@@ -64,6 +59,5 @@ test('leave hides work spaces on its days, with a way to peek', async ({ page })
   await page.getByRole('button', { name: 'Remove leave' }).click();
   await expect(page.locator('.leave-list__row')).toHaveCount(0);
   await page.goto('/');
-  await expect(page.locator('.leave-banner')).toHaveCount(0);
   await expect(row(page, 'Patch the RDS cluster')).toBeVisible();
 });

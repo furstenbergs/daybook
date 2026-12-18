@@ -2,17 +2,16 @@ import {
   CalendarRange,
   ChevronLeft,
   ChevronRight,
-  Eye,
-  EyeOff,
+  Clock,
   Inbox,
-  Plus,
   Search,
   Settings,
-  TreePalm,
+  SquareCheck,
+  StickyNote,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DayDto, EntryDto, LeaveDto, Me, SpaceDto } from '../../shared/api';
+import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
 import type { EntryType } from '../../shared/constants';
 import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
 import { useMoveEntry, useSomeday, useUpcoming } from '../lib/queries';
@@ -30,10 +29,6 @@ type Props = {
   spaces: SpaceDto[];
   /** Spaces hidden on this page (work spaces during leave). */
   hidden: string[];
-  /** The leave period this day is in, when there are work spaces to hide. */
-  leave: LeaveDto | null;
-  showWork: boolean;
-  onToggleWork: () => void;
   filter: string[];
   selectedId: string | null;
 };
@@ -42,18 +37,7 @@ export function goToDay(day: Day, today: Day) {
   navigate({ view: 'day', day: day === today ? null : day, entry: null });
 }
 
-export function DayPage({
-  me,
-  day,
-  data,
-  spaces,
-  hidden,
-  leave,
-  showWork,
-  onToggleWork,
-  filter,
-  selectedId,
-}: Props) {
+export function DayPage({ me, day, data, spaces, hidden, filter, selectedId }: Props) {
   const { t, i18n } = useTranslation();
   const move = useMoveEntry();
   const lang = i18n.language;
@@ -115,11 +99,27 @@ export function DayPage({
       onClose={() => setComposing(null)}
     />
   );
-  const newButton = (kind: EntryType) => (
-    <button type="button" className="new-button" onClick={() => setComposing(kind)}>
-      <Plus size={16} aria-hidden="true" />
-      {t(`composer.new.${kind}`)}
-    </button>
+  // One row of add buttons for all three types (DECISIONS.md, 2026-12-18). The
+  // accessible name is the full "New task"; the visible word is the short one.
+  const addIcons = { task: SquareCheck, note: StickyNote, log: Clock } as const;
+  const addRow = (
+    <div className="add-row">
+      {(['task', 'note', 'log'] as const).map((kind) => {
+        const Icon = addIcons[kind];
+        return (
+          <button
+            key={kind}
+            type="button"
+            className="add-button"
+            aria-label={t(`composer.new.${kind}`)}
+            onClick={() => setComposing(kind)}
+          >
+            <Icon size={16} aria-hidden="true" />
+            {t(`composer.short.${kind}`)}
+          </button>
+        );
+      })}
+    </div>
   );
 
   return (
@@ -175,30 +175,6 @@ export function DayPage({
           <WeatherChip day={day} today={today} enabled={me.weatherPlace !== null} />
         </div>
       </header>
-
-      {leave && (
-        <div className="leave-banner">
-          <TreePalm size={16} aria-hidden="true" />
-          <span>
-            {t('leave.banner', {
-              end: formatDay(leave.endDay, lang, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              }),
-            })}{' '}
-            <span className="muted">{showWork ? t('leave.workShown') : t('leave.workHidden')}</span>
-          </span>
-          <button type="button" className="button" aria-pressed={showWork} onClick={onToggleWork}>
-            {showWork ? (
-              <EyeOff size={16} aria-hidden="true" />
-            ) : (
-              <Eye size={16} aria-hidden="true" />
-            )}
-            {showWork ? t('leave.hideWork') : t('leave.showWork')}
-          </button>
-        </div>
-      )}
 
       <div className="space-filter only-narrow">
         <button
@@ -271,7 +247,7 @@ export function DayPage({
             <TaskList tasks={departed} ctx={ctx} />
           </div>
         )}
-        {composing === 'task' ? composer('task') : newButton('task')}
+        {composing ? composer(composing) : addRow}
         {tasks.length + carried.length > 0 && (
           <p className="swipe-hint only-narrow">{t('task.swipeHint')}</p>
         )}
@@ -301,28 +277,21 @@ export function DayPage({
         )}
       </section>
 
-      <section className="day-section">
-        <h2 className="section-title">{t('sections.notesLog')}</h2>
-        {data && notes.length === 0 && <p className="empty">{t('empty.notes')}</p>}
-        <div className="note-list">
-          {notes.map((n) => (
-            <NoteRow
-              key={n.id}
-              entry={n}
-              space={spaceMap.get(n.spaceId)}
-              selected={selectedId === n.id}
-            />
-          ))}
-        </div>
-        {composing === 'note' || composing === 'log' ? (
-          composer(composing)
-        ) : (
-          <div className="new-buttons">
-            {newButton('note')}
-            {newButton('log')}
+      {notes.length > 0 && (
+        <section className="day-section">
+          <h2 className="section-title">{t('sections.notesLog')}</h2>
+          <div className="note-list">
+            {notes.map((n) => (
+              <NoteRow
+                key={n.id}
+                entry={n}
+                space={spaceMap.get(n.spaceId)}
+                selected={selectedId === n.id}
+              />
+            ))}
           </div>
-        )}
-      </section>
+        </section>
+      )}
     </main>
   );
 }

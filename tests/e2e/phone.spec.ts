@@ -54,9 +54,12 @@ async function settled(page: Page, text: string, x: number) {
 
 test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await page.goto('/');
-  // Same as desktop: an empty day with "+ New task" under it, nothing open.
+  // Same as desktop: an empty day with the add row under it, nothing open.
   await expect(page.locator('.empty').first()).toHaveText('No tasks yet.');
   await expect(taskBox(page)).toHaveCount(0);
+  // One row of three add buttons; no empty "Notes and log" section.
+  await expect(page.locator('.add-row').getByRole('button')).toHaveText(['Task', 'Note', 'Log']);
+  await expect(page.getByRole('heading', { name: 'Notes and log' })).toHaveCount(0);
 
   // The page is never wider than the phone (chips rows scroll instead).
   const widths = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);

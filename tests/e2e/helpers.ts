@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-// Adding entries through the "+ New task / note / log" buttons and the
+// Adding entries through the the Task / Note / Log add buttons buttons and the
 // in-place editor (post-MVP UX, see DECISIONS.md).
 
 export const taskBox = (page: Page) => page.getByRole('textbox', { name: /What needs doing/ });

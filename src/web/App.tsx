@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays, rangeContaining } from '../shared/date';
 import { DayPage, goToDay } from './components/DayPage';
@@ -23,8 +23,6 @@ export function App() {
   const today = me.data?.today;
   const day = route.day ?? today ?? '';
   const dayQuery = useDay(day);
-  // Leave: work spaces are hidden on leave days unless shown on purpose.
-  const [showWork, setShowWork] = useState(false);
 
   useTheme(me.data?.theme);
   useEffect(() => {
@@ -107,7 +105,7 @@ export function App() {
   const workIds = spaceList.filter((s) => s.work).map((s) => s.id);
   // Never hide every space: with only work spaces there is nothing else to show.
   const canHide = spaceList.some((s) => !s.work && !s.archivedAt && s.role !== 'viewer');
-  const hidden = leave && !showWork && canHide ? workIds : [];
+  const hidden = leave && canHide ? workIds : [];
   const visibleSpaces = spaceList.filter((s) => !hidden.includes(s.id));
   const counts = Object.fromEntries(
     Object.entries(dayQuery.data?.counts ?? {}).filter(([id]) => !hidden.includes(id)),
@@ -147,9 +145,6 @@ export function App() {
           data={dayQuery.data}
           spaces={spaceList}
           hidden={hidden}
-          leave={leave && workIds.length > 0 && canHide ? leave : null}
-          showWork={showWork}
-          onToggleWork={() => setShowWork((v) => !v)}
           filter={route.spaces}
           selectedId={route.entry}
         />

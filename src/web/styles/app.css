@@ -1440,20 +1440,6 @@ fieldset.detail__chips {
   background: var(--surface);
   color: var(--text);
 }
-.leave-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin: 0 0 16px;
-  padding: 8px 8px 8px 14px;
-  border-radius: var(--radius);
-  background: var(--surface-muted);
-}
-.leave-banner > span {
-  flex: 1;
-  min-width: 180px;
-}
 .swatches {
   display: flex;
   flex-wrap: wrap;
@@ -1499,10 +1485,29 @@ a.button {
 
 /* ---------- "+ New …" buttons and the in-place composer ---------- */
 
-.new-buttons {
+.add-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 8px;
+  margin-top: 10px;
+}
+.add-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+}
+.add-button svg {
+  color: var(--accent);
+}
+.add-button:hover {
+  border-color: var(--accent);
 }
 .new-button {
   display: inline-flex;

@@ -44,8 +44,7 @@
     "tasks_other": "Tasks · {{count}} · {{done}} done"
   },
   "empty": {
-    "today": "No tasks yet.",
-    "notes": "No notes or log entries yet."
+    "today": "No tasks yet."
   },
   "sidebar": {
     "spaces": "Spaces",
@@ -217,6 +216,11 @@
       "note": "New note",
       "log": "New log"
     },
+    "short": {
+      "task": "Task",
+      "note": "Note",
+      "log": "Log"
+    },
     "placeholder": {
       "task": "What needs doing?  #tag  >fri",
       "note": "Write a note…  (Markdown, #tags)",
@@ -273,11 +277,6 @@
     "lastDay": "Last day off",
     "add": "Add leave",
     "remove": "Remove leave",
-    "now": "now",
-    "banner": "On leave until {{end}}.",
-    "workHidden": "Work is hidden.",
-    "workShown": "Work is shown.",
-    "showWork": "Show work",
-    "hideWork": "Hide work"
+    "now": "now"
   }
 }

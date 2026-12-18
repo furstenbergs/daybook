@@ -249,3 +249,11 @@ Requested after using the app: work tasks left open on Friday were carried to Sa
   - Nothing is hidden if every active space is a work space.
   - Search, Upcoming, Someday, Settings and export are unchanged.
 - **Export and backup:** the JSON export includes `workDays`, each space's `work` flag and the leave periods. The nightly dump includes `leave_periods`.
+
+### 2026-12-18: One add row; no leave banner
+
+Requested after using the app: the leave banner took a lot of room on the phone, and the three "+ New …" links were spread over two sections. Decided with you: **remove the banner** and use **one row of three buttons, each an icon and a short word**.
+
+- **Add row:** "Task", "Note" and "Log" (de: "Aufgabe", "Notiz", "Log") sit in one row under the day's tasks, on phone and desktop. Each button's accessible name is still the full "New task" / "New note" / "New log". The editor opens in place of the row, whatever its type, and the entry is saved to its own section. This replaces the "Where" bullet of the 2026-12-09 "+ New …" entry. The Someday page keeps its single "+ New task".
+- **Notes and log** is only shown when the day has notes or logs. Its "No notes or log entries yet" line is gone.
+- **Leave:** there's no banner and no Show work / Hide work toggle. Work spaces are simply hidden on leave days, and leave is changed in Settings. This replaces the banner bullet of the 2026-12-14 entry. Search, Upcoming and Someday still show work.

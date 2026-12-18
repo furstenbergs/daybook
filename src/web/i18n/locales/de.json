@@ -44,8 +44,7 @@
     "tasks_other": "Aufgaben · {{count}} · {{done}} erledigt"
   },
   "empty": {
-    "today": "Noch keine Aufgaben.",
-    "notes": "Noch keine Notizen oder Log-Einträge."
+    "today": "Noch keine Aufgaben."
   },
   "sidebar": {
     "spaces": "Bereiche",
@@ -217,6 +216,11 @@
       "note": "Neue Notiz",
       "log": "Neuer Log-Eintrag"
     },
+    "short": {
+      "task": "Aufgabe",
+      "note": "Notiz",
+      "log": "Log"
+    },
     "placeholder": {
       "task": "Was ist zu tun?  #tag  >fr",
       "note": "Notiz schreiben…  (Markdown, #tags)",
@@ -273,11 +277,6 @@
     "lastDay": "Letzter freier Tag",
     "add": "Ferien hinzufügen",
     "remove": "Ferien entfernen",
-    "now": "jetzt",
-    "banner": "In den Ferien bis {{end}}.",
-    "workHidden": "Arbeit ist ausgeblendet.",
-    "workShown": "Arbeit wird angezeigt.",
-    "showWork": "Arbeit zeigen",
-    "hideWork": "Arbeit ausblenden"
+    "now": "jetzt"
   }
 }

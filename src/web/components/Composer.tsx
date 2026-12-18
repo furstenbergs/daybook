@@ -29,7 +29,7 @@ type Props = {
 };
 
 /**
- * In-place editor behind "+ New task / note / log" (DECISIONS.md, post-MVP UX).
+ * In-place editor behind the Task / Note / Log add buttons (DECISIONS.md, post-MVP UX).
  * Tasks: Enter saves and keeps the editor open for the next one.
  * Notes and logs: Enter is a new line; Cmd/Ctrl+Enter saves. Esc cancels.
  * The optional syntax (#tag, >date, trailing !, leading HH:MM for logs) still
