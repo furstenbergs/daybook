@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays, rangeContaining } from '../shared/date';
 import { DayPage, goToDay } from './components/DayPage';
@@ -23,6 +23,10 @@ export function App() {
   const today = me.data?.today;
   const day = route.day ?? today ?? '';
   const dayQuery = useDay(day);
+  // Phone: the sidebar opens as a slide-in menu; any navigation closes it.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close on every route change
+  useEffect(() => setMenuOpen(false), [route]);
 
   useTheme(me.data?.theme);
   useEffect(() => {
@@ -82,13 +86,15 @@ export function App() {
         if (typing) return; // keep macOS word-jumping (DECISIONS.md #6)
         e.preventDefault();
         goToDay(addDays(day, e.key === 'ArrowLeft' ? -1 : 1), today);
+      } else if (e.key === 'Escape' && menuOpen) {
+        setMenuOpen(false);
       } else if (e.key === 'Escape' && route.entry) {
         navigate({ entry: null });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [day, today, route.entry, route.view]);
+  }, [day, today, route.entry, route.view, menuOpen]);
 
   if (me.isPending) return <p className="app-status">{t('app.loading')}</p>;
   if (me.isError || !me.data) {
@@ -119,6 +125,8 @@ export function App() {
         filter={route.spaces}
         counts={counts}
         view={route.view}
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
       />
       {route.view === 'settings' ? (
         <SettingsPage me={me.data} spaces={spaceList} />
@@ -147,6 +155,7 @@ export function App() {
           hidden={hidden}
           filter={route.spaces}
           selectedId={route.entry}
+          onOpenMenu={() => setMenuOpen(true)}
         />
       )}
       {route.entry && (

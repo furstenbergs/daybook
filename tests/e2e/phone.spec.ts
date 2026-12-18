@@ -108,3 +108,31 @@ test('phone: add, tick, sheet with sub-task, swipe', async ({ page }) => {
   await page.goto('/someday');
   await expect(row(page, 'Move RDS snapshots')).toContainText('added today');
 });
+
+test('phone: the menu holds search, settings and the space filter', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.sidebar')).toBeHidden();
+
+  // Open the menu; filtering by a space closes it and shows a removable chip.
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  const menu = page.locator('#menu');
+  await expect(menu.getByRole('button', { name: /Search/ })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Settings' })).toBeVisible();
+  await menu.getByRole('button', { name: /Personal/ }).tap();
+  await expect(menu).toBeHidden();
+  const chip = page.getByRole('button', { name: 'Remove filter: Personal' });
+  await expect(chip).toBeVisible();
+  await chip.tap();
+  await expect(chip).toHaveCount(0);
+
+  // The backdrop and Esc close it too; Search opens the search page.
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await page.getByRole('button', { name: 'Close menu' }).tap({ position: { x: 370, y: 400 } });
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await menu.getByRole('button', { name: /Search/ }).tap();
+  await expect(page).toHaveURL(/\/search/);
+});

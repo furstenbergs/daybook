@@ -889,6 +889,11 @@ textarea.detail__title {
 .only-narrow {
   display: none;
 }
+.day-nav__menu,
+.filter-chips,
+.menu-backdrop {
+  display: none;
+}
 
 /* ---------- Medium: panel overlays the day column ---------- */
 
@@ -918,6 +923,39 @@ textarea.detail__title {
   .sidebar {
     display: none;
   }
+  /* The sidebar as a slide-in menu, opened with the menu button. */
+  .sidebar.is-open {
+    display: flex;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    width: min(300px, 85vw);
+    height: auto;
+    padding: calc(20px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+    border-right: 0;
+    background: var(--bg);
+    box-shadow: 8px 0 32px rgb(0 0 0 / 0.2);
+  }
+  .menu-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    border: 0;
+    background: rgb(0 0 0 / 0.35);
+  }
+  .search-button kbd {
+    display: none;
+  }
+  /* In the menu, Search comes right after the name, before the calendar. */
+  .sidebar .brand {
+    order: -2;
+  }
+  .sidebar .search-button {
+    order: -1;
+  }
   .only-wide {
     display: none;
   }
@@ -930,16 +968,14 @@ textarea.detail__title {
     max-width: none;
     position: relative;
   }
+  /* Top bar: menu on the left, day arrows on the right. */
   .day-nav {
-    position: absolute;
-    left: 4px;
-    right: 4px;
-    top: 18px;
-    justify-content: space-between;
-    pointer-events: none;
+    gap: 0;
+    margin: -8px -12px 0;
   }
-  .day-nav > * {
-    pointer-events: auto;
+  .day-nav__menu {
+    display: inline-flex;
+    margin-right: auto;
   }
   .day-nav .icon-button {
     border: 0;
@@ -949,7 +985,7 @@ textarea.detail__title {
     display: none;
   }
   .day-head {
-    margin: 4px 44px 16px;
+    margin: 0 0 16px;
     text-align: center;
   }
   .day-title {
@@ -961,13 +997,11 @@ textarea.detail__title {
     justify-content: center;
   }
 
-  .space-filter {
+  .filter-chips {
     display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    margin: 0 -16px 20px;
-    padding: 0 16px;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
   }
 
   .space-tag {

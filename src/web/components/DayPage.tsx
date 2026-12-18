@@ -4,10 +4,10 @@ import {
   ChevronRight,
   Clock,
   Inbox,
-  Search,
-  Settings,
+  Menu,
   SquareCheck,
   StickyNote,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,7 +15,7 @@ import type { DayDto, EntryDto, Me, SpaceDto } from '../../shared/api';
 import type { EntryType } from '../../shared/constants';
 import { addDays, type Day, formatDay, isoWeek } from '../../shared/date';
 import { useMoveEntry, useSomeday, useUpcoming } from '../lib/queries';
-import { emptySearch, navigate } from '../lib/router';
+import { navigate } from '../lib/router';
 import { allRoots, findEntry } from '../lib/tree';
 import { Composer } from './Composer';
 import { NoteRow } from './NoteRow';
@@ -31,13 +31,14 @@ type Props = {
   hidden: string[];
   filter: string[];
   selectedId: string | null;
+  onOpenMenu: () => void;
 };
 
 export function goToDay(day: Day, today: Day) {
   navigate({ view: 'day', day: day === today ? null : day, entry: null });
 }
 
-export function DayPage({ me, day, data, spaces, hidden, filter, selectedId }: Props) {
+export function DayPage({ me, day, data, spaces, hidden, filter, selectedId, onOpenMenu }: Props) {
   const { t, i18n } = useTranslation();
   const move = useMoveEntry();
   const lang = i18n.language;
@@ -127,6 +128,15 @@ export function DayPage({ me, day, data, spaces, hidden, filter, selectedId }: P
       <nav className="day-nav" aria-label={t('nav.dayNavigation')}>
         <button
           type="button"
+          className="icon-button day-nav__menu"
+          aria-label={t('nav.openMenu')}
+          aria-controls="menu"
+          onClick={onOpenMenu}
+        >
+          <Menu size={20} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           className="icon-button"
           aria-label={t('nav.previousDay')}
           onClick={() => goToDay(addDays(day, -1), today)}
@@ -176,53 +186,30 @@ export function DayPage({ me, day, data, spaces, hidden, filter, selectedId }: P
         </div>
       </header>
 
-      <div className="space-filter only-narrow">
-        <button
-          type="button"
-          className="chip"
-          aria-label={t('search.title')}
-          onClick={() => navigate({ view: 'search', entry: null, search: emptySearch })}
-        >
-          <Search size={16} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="chip"
-          aria-label={t('settings.title')}
-          onClick={() => navigate({ view: 'settings', entry: null })}
-        >
-          <Settings size={16} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={filter.length === 0 ? 'chip is-selected' : 'chip'}
-          aria-pressed={filter.length === 0}
-          onClick={() => navigate({ spaces: [] }, { replace: true })}
-        >
-          {t('sidebar.allSpaces')}
-        </button>
-        {visibleSpaces
-          .filter((s) => !s.archivedAt)
-          .map((s) => {
-            const on = filter.includes(s.id);
+      {/* Phone: filtering happens in the menu; an active filter shows here. */}
+      {filter.length > 0 && (
+        <div className="filter-chips">
+          {filter.map((id) => {
+            const space = spaceMap.get(id);
+            if (!space) return null;
             return (
               <button
-                key={s.id}
+                key={id}
                 type="button"
-                className={on ? 'chip is-selected' : 'chip'}
-                aria-pressed={on}
+                className="chip is-active"
+                aria-label={t('nav.removeFilter', { name: space.name })}
                 onClick={() =>
-                  navigate(
-                    { spaces: on ? filter.filter((x) => x !== s.id) : [...filter, s.id] },
-                    { replace: true },
-                  )
+                  navigate({ spaces: filter.filter((x) => x !== id) }, { replace: true })
                 }
               >
-                {s.name}
+                <span className={`dot dot--${space.colour}`} aria-hidden="true" />
+                {space.name}
+                <X size={14} aria-hidden="true" />
               </button>
             );
           })}
-      </div>
+        </div>
+      )}
 
       {carried.length > 0 && (
         <section className="day-section">

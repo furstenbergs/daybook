@@ -11,7 +11,10 @@
     "today": "Today",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "dayNavigation": "Day navigation"
+    "dayNavigation": "Day navigation",
+    "openMenu": "Menu",
+    "closeMenu": "Close menu",
+    "removeFilter": "Remove filter: {{name}}"
   },
   "day": {
     "yearWeek": "{{year}} · Week {{week}}",

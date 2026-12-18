@@ -257,3 +257,12 @@ Requested after using the app: the leave banner took a lot of room on the phone,
 - **Add row:** "Task", "Note" and "Log" (de: "Aufgabe", "Notiz", "Log") sit in one row under the day's tasks, on phone and desktop. Each button's accessible name is still the full "New task" / "New note" / "New log". The editor opens in place of the row, whatever its type, and the entry is saved to its own section. This replaces the "Where" bullet of the 2026-12-09 "+ New …" entry. The Someday page keeps its single "+ New task".
 - **Notes and log** is only shown when the day has notes or logs. Its "No notes or log entries yet" line is gone.
 - **Leave:** there's no banner and no Show work / Hide work toggle. Work spaces are simply hidden on leave days, and leave is changed in Settings. This replaces the banner bullet of the 2026-12-14 entry. Search, Upcoming and Someday still show work.
+
+### 2026-12-18: Phone menu instead of the chips row
+
+Requested after using the app: on the phone, the row with Search, Settings and the space chips took a full line, even during leave when only one space is shown. Decided with you: **the sidebar becomes a slide-in menu on the phone**, opened from a **top bar with ☰ on the left and the ‹ › day arrows on the right**. **Search goes in the menu too.**
+
+- **Top bar (day page, phone):** ☰ on the left, ‹ › on the right. The date heading now has the full width below, so long dates don't wrap.
+- **Menu:** the desktop sidebar component, sliding in from the left (`.sidebar.is-open`) over a backdrop. It holds Search (moved to the top on phones, without the ⌘K hint), the month calendar, Upcoming, Someday, the spaces with counts, tags and Settings. The backdrop, Esc or any navigation (including choosing a space filter) closes it.
+- **Space filter:** set in the menu. While a filter is on, a chip such as "● Personal ✕" shows above the tasks and clears it with one tap. With no filter, nothing is shown, so the chips row is gone.
+- **Desktop is unchanged.** Search, Upcoming, Someday and Settings keep their own back navigation on the phone.
